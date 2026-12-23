@@ -65,3 +65,13 @@ internal val MIGRATION_3_4 = object : Migration(3, 4) {
         )
     }
 }
+
+/**
+ * Version 4 → 5: a vow's terms can carry over what was done before it was recorded here, such
+ * as on paper. Every existing version of the terms carried over nothing.
+ */
+internal val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE vow_terms ADD COLUMN carriedOver INTEGER NOT NULL DEFAULT 0")
+    }
+}

@@ -1,12 +1,13 @@
 package dev.practicejournal.core.vows.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import dev.practicejournal.core.vows.model.Anchor
 import java.time.LocalDate
 
 /**
- * One version of a vow's total and deadline; see VowTerms for what the dates mean. A vow has
+ * One version of a vow's total, what was already done when it was recorded here, and its deadline; see VowTerms for what the dates mean. A vow has
  * one per periodsFrom. Two can share an effectiveFrom, when a change in the first period
  * applies to that period but builds new periods only after it.
  */
@@ -22,4 +23,5 @@ internal data class VowTermsEntity(
     val total: Int,
     val endDate: LocalDate,
     val anchor: Anchor,
+    @ColumnInfo(defaultValue = "0") val carriedOver: Int = 0,
 )

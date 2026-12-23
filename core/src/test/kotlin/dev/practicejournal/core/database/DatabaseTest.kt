@@ -207,6 +207,50 @@ class DatabaseTest {
         }
     }
 
+    @Test fun `version 4 to 5 keeps vows, terms and counts, each carrying over nothing`() {
+        migrations.createDatabase(MIGRATION_DB, 4).use {
+            it.execSQL(
+                "INSERT INTO vow (id, practiceType, name, startDate, checkIn, sortOrder, closedDate, expiryPromptedFor) " +
+                    "VALUES (1, 'baihua', '白话', '2026-12-01', 'week', 0, NULL, NULL)",
+            )
+            it.execSQL(
+                "INSERT INTO vow_terms (vowId, effectiveFrom, periodsFrom, total, endDate, anchor) VALUES " +
+                    "(1, '2026-12-01', '2026-12-01', 100, '2026-12-28', 'start'), " +
+                    "(1, '2026-12-08', '2026-12-15', 120, '2026-12-28', 'start')",
+            )
+            it.execSQL("INSERT INTO vow_count (vowId, date, count) VALUES (1, '2026-12-02', 7)")
+        }
+
+        val migrated = migrations.runMigrationsAndValidate(MIGRATION_DB, 5, true, MIGRATION_4_5)
+
+        fun rows(sql: String) = mutableListOf<String>().also { out ->
+            migrated.query(sql).use { c ->
+                while (c.moveToNext()) out += (0 until c.columnCount).joinToString(" ") { "${c.getString(it)}" }
+            }
+        }
+        assertEquals(listOf("1 baihua 白话 2026-12-01 week"), rows("SELECT id, practiceType, name, startDate, checkIn FROM vow"))
+        assertEquals(
+            listOf("2026-12-01 100 0", "2026-12-08 120 0"),
+            rows("SELECT effectiveFrom, total, carriedOver FROM vow_terms ORDER BY periodsFrom"),
+        )
+        assertEquals(listOf("1 2026-12-02 7"), rows("SELECT * FROM vow_count"))
+    }
+
+    @Test fun `the app opens a version 1 file through every migration`() = runTest {
+        migrations.createDatabase(MIGRATION_DB, 1).use {
+            it.execSQL("INSERT INTO goal (id, practiceType, name, startDate) VALUES (1, 'nianjing', '大悲咒', '2026-12-01')")
+            it.execSQL("INSERT INTO goal_target (goalId, effectiveFrom, target) VALUES (1, '2026-12-01', 21)")
+        }
+        val opened = PracticeDatabase.open(RuntimeEnvironment.getApplication(), MIGRATION_DB).room
+        try {
+            val goal = DaysRepository(opened, fixedToday()).day(date("12-03")).first().groups.single().goals.single()
+            assertEquals(listOf("大悲咒", "21"), listOf(goal.name, "${goal.target}"))
+            assertEquals(emptyList<Any>(), opened.vowDao().terms().first())
+        } finally {
+            opened.close()
+        }
+    }
+
     @Test fun `the first schema is exported for future migrations`() {
         val schema = File("schemas/dev.practicejournal.core.database.AppDatabase/1.json")
         assertTrue("missing ${schema.absolutePath}", schema.exists())

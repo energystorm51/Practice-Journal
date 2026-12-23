@@ -34,7 +34,7 @@ import dev.practicejournal.core.vows.data.VowTermsEntity
         VowTermsEntity::class,
         VowCountEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
