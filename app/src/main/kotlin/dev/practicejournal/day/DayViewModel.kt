@@ -13,6 +13,7 @@ import dev.practicejournal.core.days.model.GoalGroup
 import dev.practicejournal.core.vows.VowsRepository
 import dev.practicejournal.core.vows.model.VowDay
 import dev.practicejournal.core.vows.model.VowRow
+import dev.practicejournal.core.vows.model.withCount
 import dev.practicejournal.navigation.DAY_DATE_ARG
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
