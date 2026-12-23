@@ -15,8 +15,9 @@ internal fun nextCelebration(count: Int, before: DayStatus?, after: DayStatus): 
     if (justFinishedToday(before, after)) count + 1 else count
 
 /**
- * The rays play when a change on the open day makes it enhanced: a lotus that now keeps every
- * vow too. Opening a day that's already enhanced doesn't play them.
+ * The rays play, like the sparkle, only when a change made on today makes it enhanced: a lotus
+ * that now keeps every vow too. Opening a day that's already enhanced, or enhancing a past day,
+ * doesn't play them.
  */
-internal fun nextRays(count: Int, before: Boolean?, after: Boolean): Int =
-    if (before == false && after) count + 1 else count
+internal fun nextRays(count: Int, before: Boolean?, after: Boolean, isToday: Boolean): Int =
+    if (isToday && before == false && after) count + 1 else count

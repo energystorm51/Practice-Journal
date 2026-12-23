@@ -48,7 +48,7 @@ data class DayUiState(
     val celebration: Int = 0,
     /** A lotus day that also kept every vow: the lotus has gold rays. */
     val enhanced: Boolean = false,
-    /** Goes up each time a change here makes the day enhanced; the rays grow in on each new value. */
+    /** Goes up each time a change here makes today enhanced; the rays grow in on each new value. */
     val rays: Int = 0,
 ) {
     val editing: Boolean get() = drafts != null
@@ -73,13 +73,13 @@ class DayViewModel(
 
     /** The saved day with its finish count, from one stream so the lotus and the sparkle arrive together. */
     private val saved: Flow<Saved> =
-        combine(days.day(date), vows.day(date)) { day, vowDay -> day to vowDay }
-            .runningFold<Pair<DayView, VowDay>, Saved?>(null) { last, (day, vowDay) ->
+        combine(days.day(date), vows.day(date), days.today) { day, vowDay, today -> Triple(day, vowDay, today) }
+            .runningFold<Triple<DayView, VowDay, LocalDate>, Saved?>(null) { last, (day, vowDay, today) ->
                 Saved(
                     day = day,
                     vowDay = vowDay,
                     celebration = nextCelebration(last?.celebration ?: 0, last?.day?.status, day.status),
-                    rays = nextRays(last?.rays ?: 0, last?.vowDay?.enhanced, vowDay.enhanced),
+                    rays = nextRays(last?.rays ?: 0, last?.vowDay?.enhanced, vowDay.enhanced, isToday = date == today),
                 )
             }
             .filterNotNull()

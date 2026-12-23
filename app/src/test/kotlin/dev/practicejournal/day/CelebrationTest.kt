@@ -41,13 +41,18 @@ class CelebrationTest {
         assertEquals(listOf(0, 0), listOf(LOTUS, IN_PROGRESS).celebrations())
     }
 
-    @Test fun `a day becoming enhanced plays the rays`() = assertEquals(1, nextRays(0, before = false, after = true))
+    @Test fun `today becoming enhanced plays the rays`() =
+        assertEquals(1, nextRays(0, before = false, after = true, isToday = true))
 
-    @Test fun `opening an enhanced day doesn't`() = assertEquals(0, nextRays(0, before = null, after = true))
+    @Test fun `a past day becoming enhanced doesn't, like the sparkle`() =
+        assertEquals(0, nextRays(0, before = false, after = true, isToday = false))
 
-    @Test fun `staying enhanced doesn't play them again`() = assertEquals(1, nextRays(1, before = true, after = true))
+    @Test fun `opening an enhanced day doesn't`() = assertEquals(0, nextRays(0, before = null, after = true, isToday = true))
 
-    @Test fun `losing it doesn't`() = assertEquals(1, nextRays(1, before = true, after = false))
+    @Test fun `staying enhanced doesn't play them again`() =
+        assertEquals(1, nextRays(1, before = true, after = true, isToday = true))
+
+    @Test fun `losing it doesn't`() = assertEquals(1, nextRays(1, before = true, after = false, isToday = true))
 
     private fun List<DayStatus>.celebrations(): List<Int> {
         var before: DayStatus? = null
