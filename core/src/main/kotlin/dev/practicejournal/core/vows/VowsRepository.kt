@@ -4,6 +4,8 @@ import androidx.room.withTransaction
 import dev.practicejournal.core.database.AppDatabase
 import dev.practicejournal.core.database.PracticeDatabase
 import dev.practicejournal.core.days.DaysRepository
+import dev.practicejournal.core.days.data.GoalCountEntity
+import dev.practicejournal.core.days.rules.parseTyped
 import dev.practicejournal.core.days.model.DayStatus
 import dev.practicejournal.core.goals.model.PracticeType
 import dev.practicejournal.core.goals.rules.reorderedPlaces
@@ -214,6 +216,27 @@ class VowsRepository internal constructor(
     }
 
     /**
+     * Saves the day screen's boxes for [date] in one transaction: goal id to typed text and vow id
+     * to typed text. False, and nothing saved, if any text isn't a count, the day is after today,
+     * or a vow can't be edited that day.
+     */
+    suspend fun setDayCounts(date: LocalDate, goalTexts: Map<Long, String>, vowTexts: Map<Long, String>): Boolean {
+        val goalCounts = goalTexts.mapValues { (_, text) -> parseTyped(text) ?: return false }
+        val vowCounts = vowTexts.mapValues { (_, text) -> parseVowCount(text) ?: return false }
+        if (date > today.first()) return false
+        if (vowCounts.isNotEmpty() && !editableOn(date, vowCounts.keys)) return false
+        db.withTransaction {
+            if (goalCounts.isNotEmpty()) {
+                db.countDao().upsertAll(goalCounts.map { (goalId, count) -> GoalCountEntity(goalId, date, count) })
+            }
+            if (vowCounts.isNotEmpty()) {
+                vowDao.upsertCounts(vowCounts.map { (id, count) -> VowCountEntity(id, date, count) })
+            }
+        }
+        return true
+    }
+
+    /**
      * Ticks a vow on [date]. A daily vow's count becomes at least the day's amount; a weekly or
      * monthly one gets what its period still needs added to that day's count.
      */
@@ -243,6 +266,10 @@ class VowsRepository internal constructor(
         vowDao.setExpiryPromptedFor(id, worked.end)
     }
 
+    /** Whether every one of [ids] is a vow whose count can be edited on [date]. */
+    private suspend fun editableOn(date: LocalDate, ids: Set<Long>): Boolean =
+        vows.first().filter { it.isEditableOn(date) }.map { it.vow.id }.toSet().containsAll(ids)
+
     private suspend fun workNow(id: Long): VowWork? = vows.first().singleOrNull { it.vow.id == id }
 
     /** Closed or completed: no longer changed. A closed vow counts at once, even while it keeps today. */
@@ -260,8 +287,7 @@ class VowsRepository internal constructor(
     /** Saves counts for [date]: none unless it's not after today and every vow can be edited that day. */
     private suspend fun save(date: LocalDate, counts: Map<Long, Int>): Boolean {
         if (date > today.first()) return false
-        val editable = vows.first().filter { it.isEditableOn(date) }.map { it.vow.id }.toSet()
-        if (!editable.containsAll(counts.keys)) return false
+        if (!editableOn(date, counts.keys)) return false
         vowDao.upsertCounts(counts.map { (id, count) -> VowCountEntity(id, date, count) })
         return true
     }

@@ -1,6 +1,7 @@
 package dev.practicejournal.core.vows
 
 import dev.practicejournal.core.days.DaysRepository
+import dev.practicejournal.core.goals.GoalsRepository
 import dev.practicejournal.core.goals.model.PracticeType.DUREN
 import dev.practicejournal.core.goals.model.PracticeType.NIANJING
 import dev.practicejournal.core.testing.date
@@ -280,6 +281,27 @@ class VowsRepositoryWritesTest {
         assertNull(countOn(a, "12-10"))
         assertTrue(vows.setCounts(date("12-10"), mapOf(a to "1", b to "")))
         assertEquals(listOf(1, 0), listOf(countOn(a, "12-10"), countOn(b, "12-10")))
+    }
+
+    @Test fun `a day's goal and vow counts are saved together, or neither`() = runTest {
+        GoalsRepository(db, fixedToday()).add(NIANJING, "大悲咒", "21")
+        val goal = db.goalDao().goals().first().single().id
+        val vow = create("12-01", days(31), "31", CheckIn.DAY)
+        suspend fun goalCountOn(day: String) = db.countDao().countsOn(date(day)).first().singleOrNull()?.count
+
+        assertFalse("a vow box isn't a count", vows.setDayCounts(date("12-09"), mapOf(goal to "21"), mapOf(vow to "x")))
+        assertFalse("a goal box isn't a count", vows.setDayCounts(date("12-09"), mapOf(goal to "x"), mapOf(vow to "1")))
+        assertFalse("after today", vows.setDayCounts(date("12-11"), mapOf(goal to "21"), mapOf(vow to "1")))
+        assertFalse("not the vow's day", vows.setDayCounts(date("11-30"), mapOf(goal to "21"), mapOf(vow to "1")))
+        assertNull(goalCountOn("12-09"))
+        assertNull(goalCountOn("11-30"))
+        assertNull(countOn(vow, "12-09"))
+
+        assertTrue(vows.setDayCounts(date("12-09"), mapOf(goal to "21"), mapOf(vow to "1")))
+        assertEquals(21, goalCountOn("12-09"))
+        assertEquals(1, countOn(vow, "12-09"))
+        assertTrue("goals alone", vows.setDayCounts(date("12-08"), mapOf(goal to "3"), emptyMap()))
+        assertEquals(3, goalCountOn("12-08"))
     }
 
     @Test fun `counts are refused before the start and from the closed date`() = runTest {

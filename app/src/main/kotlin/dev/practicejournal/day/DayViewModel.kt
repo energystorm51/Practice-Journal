@@ -138,12 +138,11 @@ class DayViewModel(
         }
     }
 
-    /** Goals' and vows' typed counts, each through its own repository. False if either refused. */
+    /** Goals' and vows' typed counts, saved together or not at all. False, and the boxes stay open, if refused. */
     private suspend fun save(texts: Map<RowKey, String>): Boolean {
         val goalTexts = texts.entries.mapNotNull { (key, text) -> (key as? RowKey.Goal)?.let { it.id to text } }.toMap()
         val vowTexts = texts.entries.mapNotNull { (key, text) -> (key as? RowKey.Vow)?.let { it.id to text } }.toMap()
-        val goalsSaved = goalTexts.isEmpty() || days.setCounts(date, goalTexts)
-        return goalsSaved && (vowTexts.isEmpty() || vows.setCounts(date, vowTexts))
+        return vows.setDayCounts(date, goalTexts, vowTexts)
     }
 
     /** Leaves edit mode and drops whatever the boxes hold. */
