@@ -86,8 +86,17 @@ class VowSheetState(
 
     private fun open(build: (LocalDate, Int) -> VowForm) {
         val opening = ++openings
-        scope.launch { current.value = build(today.first(), opening).checked() }
+        // Reading today can suspend: a dismiss or another opening in the meantime wins.
+        scope.launch {
+            val day = today.first()
+            if (opening == openings && !dismissedSince(opening)) current.value = build(day, opening).checked()
+        }
     }
+
+    /** The opening number at the last dismiss, so an opening still reading today knows it was closed. */
+    private var dismissedAt = 0
+
+    private fun dismissedSince(opening: Int): Boolean = dismissedAt >= opening
 
     fun onTypeChange(type: PracticeType) = change { it.copy(type = type) }
     fun onNameChange(name: String) = change { it.copy(name = name) }
@@ -126,6 +135,7 @@ class VowSheetState(
     }
 
     fun onDismiss() {
+        dismissedAt = openings
         current.value = null
     }
 
