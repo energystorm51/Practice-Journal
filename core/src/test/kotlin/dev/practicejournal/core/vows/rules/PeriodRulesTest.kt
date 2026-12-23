@@ -14,10 +14,10 @@ class PeriodRulesTest {
 
     private fun d(text: String) = LocalDate.parse(text)
 
-    private fun assertWeights(expected: List<Double>, actual: List<Period>) {
-        assertEquals(expected.size, actual.size)
-        expected.zip(actual).forEach { (weight, period) -> assertEquals(weight, period.weight, 1e-9) }
-    }
+    private fun assertWeights(expected: List<Fraction>, actual: List<Period>) =
+        assertEquals(expected, actual.map { it.weight })
+
+    private val full = Fraction.of(1)
 
     @Test fun `every date is its own period by day`() {
         val result = periods(CheckIn.DAY, Anchor.START, d("2026-12-22"), d("2027-12-21"))
@@ -25,7 +25,7 @@ class PeriodRulesTest {
         assertTrue(result.all { it.start == it.end })
         assertEquals(d("2026-12-22"), result.first().start)
         assertEquals(d("2027-12-21"), result.last().end)
-        assertWeights(List(365) { 1.0 }, result)
+        assertWeights(List(365) { full }, result)
     }
 
     @Test fun `the anchor makes no difference by day`() = assertEquals(
@@ -38,7 +38,7 @@ class PeriodRulesTest {
         assertEquals(4, result.size)
         assertTrue(result.all { it.start.dayOfWeek == DayOfWeek.WEDNESDAY })
         assertTrue(result.all { it.end.dayOfWeek == DayOfWeek.TUESDAY })
-        assertWeights(List(4) { 1.0 }, result)
+        assertWeights(List(4) { full }, result)
     }
 
     @Test fun `months from the start that fit exactly are all full`() {
@@ -48,7 +48,7 @@ class PeriodRulesTest {
             result.map { it.end },
         )
         assertEquals(d("2026-12-21"), result.first().start)
-        assertWeights(List(6) { 1.0 }, result)
+        assertWeights(List(6) { full }, result)
     }
 
     @Test fun `months counted back from the end date`() {
@@ -63,13 +63,13 @@ class PeriodRulesTest {
                 .map(::d),
             result.map { it.end },
         )
-        assertWeights(listOf(10.0 / 30) + List(6) { 1.0 }, result)
+        assertWeights(listOf(Fraction.of(10, 30)) + List(6) { full }, result)
     }
 
     @Test fun `a short month doesn't shift the months after it`() {
         val result = periods(CheckIn.MONTH, Anchor.START, d("2027-01-31"), d("2027-04-29"))
         assertEquals(listOf("2027-01-31", "2027-02-28", "2027-03-31").map(::d), result.map { it.start })
-        assertWeights(List(3) { 1.0 }, result)
+        assertWeights(List(3) { full }, result)
     }
 
     @Test fun `the last month from the start is cut at the end date`() {
@@ -77,7 +77,7 @@ class PeriodRulesTest {
         assertEquals(4, result.size)
         assertEquals(d("2027-03-22"), result.last().start)
         assertEquals(d("2027-03-31"), result.last().end)
-        assertWeights(listOf(1.0, 1.0, 1.0, 10.0 / 31), result)
+        assertWeights(listOf(full, full, full, Fraction.of(10, 31)), result)
     }
 
     @Test fun `a span shorter than a week is one partial period`() {
@@ -85,33 +85,54 @@ class PeriodRulesTest {
             val result = periods(CheckIn.WEEK, anchor, d("2026-12-23"), d("2026-12-25"))
             assertEquals(d("2026-12-23"), result.single().start)
             assertEquals(d("2026-12-25"), result.single().end)
-            assertEquals(3.0 / 7, result.single().weight, 1e-9)
+            assertEquals(3, result.single().days)
+            assertEquals(7, result.single().fullDays)
+            assertTrue(result.single().isPartial)
         }
     }
 
-    @Test fun `a span can't end before it starts`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            periods(CheckIn.DAY, Anchor.START, d("2026-12-23"), d("2026-12-22"))
+    @Test fun `weeks counted back from the end date`() {
+        val result = periods(CheckIn.WEEK, Anchor.END, d("2026-12-23"), d("2027-01-16"))
+        assertEquals(listOf("2026-12-23", "2026-12-27", "2027-01-03", "2027-01-10").map(::d), result.map { it.start })
+        assertEquals(listOf("2026-12-26", "2027-01-02", "2027-01-09", "2027-01-16").map(::d), result.map { it.end })
+        assertEquals(listOf(4, 7, 7, 7), result.map { it.days })
+        assertEquals(List(4) { 7 }, result.map { it.fullDays })
+        assertEquals(listOf(true, false, false, false), result.map { it.isPartial })
+    }
+
+    @Test fun `a span that ends before it starts has no periods`() {
+        CheckIn.entries.forEach { checkIn ->
+            Anchor.entries.forEach { anchor ->
+                assertTrue(periods(checkIn, anchor, d("2026-12-23"), d("2026-12-22")).isEmpty())
+            }
         }
     }
+
+    @Test fun `overdue periods run on from the day after the end date`() = assertEquals(
+        listOf(
+            Period(d("2027-07-01"), d("2027-07-31"), 31, 31),
+            Period(d("2027-08-01"), d("2027-08-31"), 31, 31),
+        ),
+        overduePeriods(CheckIn.MONTH, d("2027-06-30")).take(2).toList(),
+    )
 
     @Test fun `an overdue month follows on from the end date`() = assertEquals(
-        Period(d("2027-07-01"), d("2027-07-31"), 1.0),
+        Period(d("2027-07-01"), d("2027-07-31"), 31, 31),
         overduePeriod(CheckIn.MONTH, d("2027-06-30"), d("2027-07-05")),
     )
 
     @Test fun `an overdue week follows on from the end date`() = assertEquals(
-        Period(d("2026-12-30"), d("2027-01-05"), 1.0),
+        Period(d("2026-12-30"), d("2027-01-05"), 7, 7),
         overduePeriod(CheckIn.WEEK, d("2026-12-29"), d("2026-12-31")),
     )
 
     @Test fun `a later overdue week`() = assertEquals(
-        Period(d("2027-01-06"), d("2027-01-12"), 1.0),
+        Period(d("2027-01-06"), d("2027-01-12"), 7, 7),
         overduePeriod(CheckIn.WEEK, d("2026-12-29"), d("2027-01-07")),
     )
 
     @Test fun `an overdue day is that day`() = assertEquals(
-        Period(d("2027-01-03"), d("2027-01-03"), 1.0),
+        Period(d("2027-01-03"), d("2027-01-03"), 1, 1),
         overduePeriod(CheckIn.DAY, d("2026-12-29"), d("2027-01-03")),
     )
 
