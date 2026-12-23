@@ -19,6 +19,10 @@ fun Resources.dateWithWeekday(date: LocalDate): String {
 fun Resources.dateNumeric(date: LocalDate): String =
     getString(R.string.common_date_numeric, date.year, date.monthValue, date.dayOfMonth)
 
+/** 03-31: a date in numbers without its year. */
+fun Resources.dateMonthDay(date: LocalDate): String =
+    getString(R.string.common_date_month_day, date.monthValue, date.dayOfMonth)
+
 /** 2026年12月 */
 fun Resources.monthTitle(month: YearMonth): String =
     getString(R.string.common_month_title, month.year, month.monthValue)
@@ -37,3 +41,6 @@ fun monthTitle(month: YearMonth): String {
 
 @Composable
 fun dateNumeric(date: LocalDate): String = LocalResources.current.dateNumeric(date)
+
+@Composable
+fun dateMonthDay(date: LocalDate): String = LocalResources.current.dateMonthDay(date)

@@ -89,4 +89,30 @@
     <string name="vows_confirm_end">截止</string>
     <string name="vows_confirm_note">每期的数量会随进度调整：落后时增加，超前时减少。</string>
     <string name="vows_commit">许愿</string>
+
+    <!-- A vow's page. -->
+    <string name="vows_edit">修改</string>
+    <!-- After the large done count: / 1000 篇. Total, unit. -->
+    <string name="vows_detail_of_total">/ %1$d %2$s</string>
+    <!-- 2026-12-01 → 2027-03-31 · 剩 98 天 · 每天. Start, end, days left, check-in. -->
+    <plurals name="vows_detail_span">
+        <item quantity="other">%1$s → %2$s · 剩 %3$d 天 · %4$s</item>
+    </plurals>
+    <string name="vows_status_completed">圆满</string>
+    <string name="vows_status_closed">已结束</string>
+    <string name="vows_periods">每期</string>
+    <!-- A period's dates: 12-21 – 12-27. Start, end. -->
+    <string name="vows_period_range">%1$s – %2$s</string>
+    <!-- The period holding today: 12-21 – 12-27 · 本周. Dates, period. -->
+    <string name="vows_period_current">%1$s · %2$s</string>
+    <!-- Done in a period and what it asked for: 3 / 3. Done, amount. -->
+    <string name="vows_period_done">%1$d / %2$d</string>
+    <string name="vows_period_met">%1$d / %2$d ✓</string>
+    <string name="vows_period_nothing">无需</string>
+    <!-- A future period's amount if the plan is kept. Amount. -->
+    <string name="vows_period_planned">约 %1$d</string>
+    <string name="vows_close">结束许愿</string>
+    <string name="vows_close_title">结束许愿？</string>
+    <string name="vows_close_text">结束后无法恢复，记录会保留。</string>
+    <string name="vows_close_confirm">结束</string>
 </resources>

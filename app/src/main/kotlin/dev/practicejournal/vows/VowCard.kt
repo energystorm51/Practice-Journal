@@ -25,7 +25,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import dev.practicejournal.R
 import dev.practicejournal.components.dateNumeric
 import dev.practicejournal.components.unitRes
-import dev.practicejournal.core.vows.model.CheckIn
 import dev.practicejournal.core.vows.model.VowStatus
 import dev.practicejournal.core.vows.model.VowSummary
 import dev.practicejournal.theme.AppTheme
@@ -127,7 +126,7 @@ internal fun Chip(label: String, text: Color, fill: Color) {
 
 /** Done against the total: a gold fill on a pale track. */
 @Composable
-private fun ProgressBar(fraction: Float) {
+internal fun ProgressBar(fraction: Float) {
     Box(
         Modifier
             .fillMaxWidth()
@@ -144,10 +143,3 @@ private fun ProgressBar(fraction: Float) {
         )
     }
 }
-
-private val CheckIn.periodRes: Int
-    get() = when (this) {
-        CheckIn.DAY -> R.string.vows_period_today
-        CheckIn.WEEK -> R.string.vows_period_week
-        CheckIn.MONTH -> R.string.vows_period_month
-    }

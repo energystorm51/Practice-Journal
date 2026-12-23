@@ -29,6 +29,7 @@ import dev.practicejournal.goals.GoalsScreen
 import dev.practicejournal.settings.ReminderGuide
 import dev.practicejournal.settings.SettingsScreen
 import dev.practicejournal.theme.AppTheme
+import dev.practicejournal.vows.VowDetailScreen
 import dev.practicejournal.vows.VowsScreen
 import dev.practicejournal.weekly.WeeklyListScreen
 import java.time.LocalDate
@@ -76,7 +77,14 @@ fun AppNavigation(
                 }
             }
             composable(Tab.Goals.route) { GoalsScreen() }
-            composable(Tab.Vows.route) { VowsScreen() }
+            navigation(startDestination = VOWS_LIST_ROUTE, route = Tab.Vows.route) {
+                composable(VOWS_LIST_ROUTE) {
+                    VowsScreen(onOpen = { id -> navController.navigate(vowRoute(id)) })
+                }
+                composable(VOW_ROUTE) {
+                    VowDetailScreen(onBack = { navController.popBackStack(VOWS_LIST_ROUTE, inclusive = false) })
+                }
+            }
             composable(Tab.Weekly.route) { WeeklyListScreen() }
             composable(Tab.Settings.route) { SettingsScreen() }
         }
@@ -117,8 +125,12 @@ private fun goToToday(navController: NavHostController) {
 private fun onTab(navController: NavHostController, tab: Tab, selected: Boolean) {
     if (selected) {
         // Tapping the tab you're on goes back to its first screen:
-        // 日历 from a day returns to the month.
-        if (tab == Tab.Calendar) navController.popBackStack(CALENDAR_MONTH_ROUTE, inclusive = false)
+        // 日历 from a day returns to the month, 许愿 from a vow to the list.
+        when (tab) {
+            Tab.Calendar -> navController.popBackStack(CALENDAR_MONTH_ROUTE, inclusive = false)
+            Tab.Vows -> navController.popBackStack(VOWS_LIST_ROUTE, inclusive = false)
+            else -> Unit
+        }
         return
     }
     navController.navigate(tab.route) {

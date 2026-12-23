@@ -27,6 +27,9 @@ class DateTextTest {
     @Test fun `a date in numbers is zero-padded`() =
         assertEquals("2027-03-01", resources.dateNumeric(LocalDate.parse("2027-03-01")))
 
+    @Test fun `a date without its year is zero-padded`() =
+        assertEquals("03-01", resources.dateMonthDay(LocalDate.parse("2027-03-01")))
+
     @Test fun `the month title`() = assertEquals("2026年12月", resources.monthTitle(YearMonth.of(2026, 12)))
 
     @Test fun `every practice type has a name and a unit`() {
