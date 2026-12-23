@@ -7,6 +7,7 @@ import dev.practicejournal.core.goals.GoalsRepository
 import dev.practicejournal.core.reminders.RemindersRepository
 import dev.practicejournal.core.settings.SettingsRepository
 import dev.practicejournal.core.today
+import dev.practicejournal.core.vows.VowsRepository
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -26,6 +27,7 @@ class AppContainer(context: Context) {
     val days = DaysRepository(database, today)
     val settings = SettingsRepository.open(context)
     val reminders = RemindersRepository(settings, days, clock)
+    val vows = VowsRepository(database, today, days)
 
     /** The phone's time or timezone was changed: "today" reads the date again. */
     fun timeChanged() {

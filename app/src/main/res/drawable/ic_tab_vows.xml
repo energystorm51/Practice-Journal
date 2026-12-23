@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A lit oil lamp (心灯): a flame over a shallow bowl on a short foot. Outlined like the other
+     tab icons; the colour comes from the theme when drawn, so the fill here is ignored. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Flame -->
+    <path
+        android:fillColor="@android:color/black"
+        android:fillType="evenOdd"
+        android:pathData="M12,1.5C12,1.5 8.8,5.3 8.8,7.6C8.8,9.37 10.23,10.8 12,10.8C13.77,10.8 15.2,9.37 15.2,7.6C15.2,5.3 12,1.5 12,1.5zM12,4.6C11.3,5.6 10.8,6.6 10.8,7.6C10.8,8.26 11.34,8.8 12,8.8C12.66,8.8 13.2,8.26 13.2,7.6C13.2,6.6 12.7,5.6 12,4.6z" />
+    <!-- Bowl -->
+    <path
+        android:fillColor="@android:color/black"
+        android:fillType="evenOdd"
+        android:pathData="M2,12h20c0,2.76 -4.48,5 -10,5s-10,-2.24 -10,-5zM4.6,14h14.8c-1.2,0.65 -3.9,1 -7.4,1s-6.2,-0.35 -7.4,-1z" />
+    <!-- Foot -->
+    <path
+        android:fillColor="@android:color/black"
+        android:pathData="M11,17h2v2h-2zM7,19h10v2H7z" />
+</vector>

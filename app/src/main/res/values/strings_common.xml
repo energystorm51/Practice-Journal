@@ -6,6 +6,8 @@
 
     <!-- A full date is always written with its weekday: 12月4日（星期五）. Month, day, weekday. -->
     <string name="common_date_with_weekday">%1$d月%2$d日（%3$s）</string>
+    <!-- A date in numbers: 2027-03-31. Year, month, day. -->
+    <string name="common_date_numeric">%1$04d-%2$02d-%3$02d</string>
     <!-- Month title: 2026年12月. Year, month. -->
     <string name="common_month_title">%1$d年%2$d月</string>
     <!-- Monday first, as java.time numbers them (1 = Monday). -->

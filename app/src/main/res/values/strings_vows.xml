@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="zh-rCN">
+    <!-- The tab label and the screen's title. -->
+    <string name="vows_title">许愿</string>
+    <string name="vows_add">+ 许愿</string>
+    <string name="vows_empty">还没有许愿</string>
+    <!-- A vow without its own name: 白话佛法 1000 篇. Type name, total, unit. -->
+    <string name="vows_default_name">%1$s %2$d %3$s</string>
+
+    <!-- A vow card's end date and the days left: 2027-03-31 · 剩 98 天. End date, days left. -->
+    <plurals name="vows_end_days_left">
+        <item quantity="other">%1$s · 剩 %2$d 天</item>
+    </plurals>
+    <!-- A vow that hasn't started yet. Start date. -->
+    <string name="vows_starts_on">%1$s 开始</string>
+    <!-- A vow past its end date but not finished. -->
+    <string name="vows_expired">已到期</string>
+
+    <!-- Everything recorded so far against the total: 累计 120 / 1000 篇. Done, total, unit. -->
+    <string name="vows_total_progress">累计 %1$d / %2$d %3$s</string>
+    <!-- The check-in period holding today. -->
+    <string name="vows_period_today">今天</string>
+    <string name="vows_period_week">本周</string>
+    <string name="vows_period_month">本月</string>
+    <!-- The current period's progress: 本周 3 / 10 篇. Period, recorded, amount, unit. -->
+    <string name="vows_period_progress">%1$s %2$d / %3$d %4$s</string>
+    <!-- The current period asks for nothing: 本月无需. Period. -->
+    <string name="vows_period_none">%1$s无需</string>
+</resources>

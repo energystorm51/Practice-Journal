@@ -29,6 +29,7 @@ import dev.practicejournal.goals.GoalsScreen
 import dev.practicejournal.settings.ReminderGuide
 import dev.practicejournal.settings.SettingsScreen
 import dev.practicejournal.theme.AppTheme
+import dev.practicejournal.vows.VowsScreen
 import dev.practicejournal.weekly.WeeklyListScreen
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -74,8 +75,9 @@ fun AppNavigation(
                     )
                 }
             }
-            composable(Tab.Weekly.route) { WeeklyListScreen() }
             composable(Tab.Goals.route) { GoalsScreen() }
+            composable(Tab.Vows.route) { VowsScreen() }
+            composable(Tab.Weekly.route) { WeeklyListScreen() }
             composable(Tab.Settings.route) { SettingsScreen() }
         }
     }
