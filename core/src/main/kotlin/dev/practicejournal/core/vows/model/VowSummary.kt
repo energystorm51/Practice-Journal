@@ -9,7 +9,7 @@ data class VowSummary(
     val type: PracticeType,
     val name: String?,
     val total: Int, // the total in force today
-    val done: Int, // everything recorded through today
+    val done: Int, // 已完成 carried over, plus everything recorded through today
     val startDate: LocalDate,
     val endDate: LocalDate, // the current plan's last day
     val daysLeft: Int, // from today to the end date, never below 0
@@ -18,6 +18,7 @@ data class VowSummary(
     val current: CurrentPeriod?, // the period holding today; null before the start and once finished
     // The latest terms, which a change waiting for the next period has already replaced: the edit sheet shows these.
     val latestTotal: Int,
+    val latestCarriedOver: Int,
     val latestEndDate: LocalDate,
     val anchor: Anchor,
 )

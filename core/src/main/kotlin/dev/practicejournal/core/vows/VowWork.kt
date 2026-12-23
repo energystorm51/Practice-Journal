@@ -84,8 +84,8 @@ internal class VowWork(val vow: VowFacts, val counts: Map<LocalDate, Int>) {
             id = vow.id,
             type = vow.type,
             name = vow.name,
-            total = totalOn(vow.terms, today),
-            done = doneThrough(counts, today),
+            total = termsOn(vow.terms, today).total,
+            done = termsOn(vow.terms, today).carriedOver + doneThrough(counts, today),
             startDate = vow.startDate,
             endDate = plan.end,
             daysLeft = ChronoUnit.DAYS.between(today, plan.end).coerceAtLeast(0).toInt(),
@@ -96,6 +96,7 @@ internal class VowWork(val vow: VowFacts, val counts: Map<LocalDate, Int>) {
                 CurrentPeriod(it.period.start, it.period.end, it.amount, progress, isMet(it.amount, progress))
             },
             latestTotal = latest.total,
+            latestCarriedOver = latest.carriedOver,
             latestEndDate = latest.endDate,
             anchor = latest.anchor,
         )
@@ -134,8 +135,8 @@ internal class VowWork(val vow: VowFacts, val counts: Map<LocalDate, Int>) {
             amount = periodAmount.amount,
             periodProgress = progress,
             met = isMet(periodAmount.amount, progress),
-            done = doneThrough(counts, date),
-            total = totalOn(vow.terms, date),
+            done = termsOn(vow.terms, date).carriedOver + doneThrough(counts, date),
+            total = termsOn(vow.terms, date).total,
             expired = date > plan.end,
         )
     }
@@ -172,9 +173,9 @@ internal fun metOn(amounts: List<PeriodAmount>, counts: Map<LocalDate, Int>, dat
 private fun doneThrough(counts: Map<LocalDate, Int>, date: LocalDate): Int =
     counts.entries.sumOf { (day, count) -> if (day <= date) count else 0 }
 
-/** The total in force on [date]; the first one before the vow starts. */
-private fun totalOn(terms: List<VowTerms>, date: LocalDate): Int =
-    (terms.lastOrNull { it.effectiveFrom <= date } ?: terms.first()).total
+/** The terms in force on [date]; the first ones before the vow starts. */
+private fun termsOn(terms: List<VowTerms>, date: LocalDate): VowTerms =
+    terms.lastOrNull { it.effectiveFrom <= date } ?: terms.first()
 
 /** An optional name: trimmed, and null when blank. */
 internal fun String.cleanName(): String? = trim().ifEmpty { null }
@@ -182,6 +183,7 @@ internal fun String.cleanName(): String? = trim().ifEmpty { null }
 internal fun VowEntity.toFacts(terms: List<VowTerms>) =
     VowFacts(id, type, name, startDate, checkIn, sortOrder, closedDate, expiryPromptedFor, terms)
 
-internal fun VowTermsEntity.toTerms() = VowTerms(effectiveFrom, periodsFrom, total, endDate, anchor)
+internal fun VowTermsEntity.toTerms() = VowTerms(effectiveFrom, periodsFrom, total, endDate, anchor, carriedOver)
 
-internal fun VowTerms.toEntity(vowId: Long) = VowTermsEntity(vowId, effectiveFrom, periodsFrom, total, endDate, anchor)
+internal fun VowTerms.toEntity(vowId: Long) =
+    VowTermsEntity(vowId, effectiveFrom, periodsFrom, total, endDate, anchor, carriedOver)

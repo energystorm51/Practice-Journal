@@ -5,8 +5,9 @@ import dev.practicejournal.core.vows.model.VowStatus
 import java.time.LocalDate
 
 /**
- * The first day by which the counts reach the total in force that day and every total set to
- * follow it, or null: a raise still waiting, or a mistake since corrected, mustn't complete the
+ * The first day by which the counts reach what the terms in force that day leave to record
+ * (the total less what was carried over), and what every later terms leave too, or null: a
+ * raise, or more carried over, still waiting, or a mistake since corrected, mustn't complete the
  * vow. Worked out afresh each time, so editing a past count or the total moves or undoes it. It
  * can be in the future, when the total is lowered from the next period on.
  */
@@ -19,7 +20,7 @@ internal fun completionDay(vow: VowFacts, counts: Map<LocalDate, Int>): LocalDat
     return days.firstOrNull { day ->
         while (counted < dated.size && dated[counted].key <= day) done += dated[counted++].value
         val inForce = vow.terms.indexOfLast { it.effectiveFrom <= day }
-        inForce >= 0 && done >= vow.terms.drop(inForce).maxOf { it.total }
+        inForce >= 0 && done >= vow.terms.drop(inForce).maxOf { it.toRecord }
     }
 }
 

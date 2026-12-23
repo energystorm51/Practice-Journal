@@ -139,6 +139,22 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
                 stringResource(R.string.vows_problem_total_invalid, 1, VowLimits.MAX_TOTAL)
             },
             colors = outlinedFieldColors(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        val carriedWrong = VowProblem.CARRIED_INVALID in problems
+        OutlinedTextField(
+            value = form.carriedText,
+            onValueChange = sheet::onCarriedChange,
+            enabled = editable,
+            label = { Text(stringResource(R.string.vows_field_carried)) },
+            suffix = { Text(stringResource(form.type.unitRes)) },
+            singleLine = true,
+            isError = carriedWrong,
+            supportingText = {
+                Text(stringResource(if (carriedWrong) R.string.vows_problem_carried else R.string.vows_field_carried_hint))
+            },
+            colors = outlinedFieldColors(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth(),
         )

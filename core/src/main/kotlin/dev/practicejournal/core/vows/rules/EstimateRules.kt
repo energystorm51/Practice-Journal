@@ -5,8 +5,12 @@ import dev.practicejournal.core.vows.model.Deadline
 import dev.practicejournal.core.vows.model.VowEstimate
 import java.time.LocalDate
 
-/** The estimate for a new vow. The input must have no [vowProblems]. */
-internal fun estimate(checkIn: CheckIn, start: LocalDate, deadline: Deadline, total: Int): VowEstimate {
+/**
+ * The estimate for a new vow, sharing what's left once [carriedOver] is taken off the total.
+ * The input must have no [vowProblems].
+ */
+internal fun estimate(checkIn: CheckIn, start: LocalDate, deadline: Deadline, total: Int, carriedOver: Int = 0): VowEstimate {
+    val left = total - carriedOver
     val end = endDateOf(start, deadline)
     // Worked out from the periods directly: this runs as the total is typed, and a vow can have
     // hundreds of thousands of them.
@@ -15,8 +19,8 @@ internal fun estimate(checkIn: CheckIn, start: LocalDate, deadline: Deadline, to
     val weight = shares.totalWeight
     return VowEstimate(
         endDate = end,
-        averageHundredths = roundHalfUp(total * 100L * weight.den, weight.num),
-        planned = firstFullAmount(shares, total),
+        averageHundredths = roundHalfUp(left * 100L * weight.den, weight.num),
+        planned = firstFullAmount(shares, left),
         periodCount = planned.size,
     )
 }

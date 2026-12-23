@@ -50,8 +50,9 @@ class VowsRepositoryWritesTest {
         total: String,
         checkIn: CheckIn = CheckIn.WEEK,
         name: String = "",
+        carriedText: String = "",
     ): Long {
-        assertEquals(emptySet<VowProblem>(), vows.create(NIANJING, name, total, date(start), deadline, checkIn))
+        assertEquals(emptySet<VowProblem>(), vows.create(NIANJING, name, total, date(start), deadline, checkIn, carriedText))
         return db.vowDao().vows().first().maxOf { it.id }
     }
 
@@ -84,7 +85,7 @@ class VowsRepositoryWritesTest {
             setOf(VowProblem.TOTAL_INVALID, VowProblem.END_BEFORE_START),
             vows.create(NIANJING, "", "0", date("12-10"), Deadline.EndDate(date("12-09")), CheckIn.DAY),
         )
-        assertEquals(setOf(VowProblem.NAME_TOO_LONG), vows.problems("一".repeat(21), "5", date("12-10"), days(1)))
+        assertEquals(setOf(VowProblem.NAME_TOO_LONG), vows.problems("一".repeat(21), "5", "", date("12-10"), days(1)))
         assertTrue(db.vowDao().vows().first().isEmpty())
     }
 
@@ -100,9 +101,9 @@ class VowsRepositoryWritesTest {
     @Test fun `editing only the name changes it in place`() = runTest {
         val id = create("11-30", weeks(4), "40", name = "旧")
 
-        assertEquals(emptySet<VowProblem>(), vows.edit(id, " 新 ", "40", weeks(4)))
+        assertEquals(emptySet<VowProblem>(), vows.edit(id, " 新 ", "40", "", weeks(4)))
         assertEquals("新", row(id).name)
-        vows.edit(id, "", "40", weeks(4))
+        vows.edit(id, "", "40", "", weeks(4))
         assertNull(row(id).name)
         assertEquals(1, termsOf(id).size)
     }
@@ -111,7 +112,7 @@ class VowsRepositoryWritesTest {
         val id = create("11-30", weeks(4), "40")
         count(id, "12-01", 4)
 
-        vows.edit(id, "", "52", weeks(4))
+        vows.edit(id, "", "52", "", weeks(4))
 
         var detail = vows.detail(id).first()!!
         assertEquals(listOf(PAST, CURRENT, PLANNED, PLANNED), detail.periods.map { it.state })
@@ -119,7 +120,7 @@ class VowsRepositoryWritesTest {
         assertEquals(52, detail.summary.total)
 
         // A second change in the same period takes the first one's place.
-        vows.edit(id, "", "64", weeks(4))
+        vows.edit(id, "", "64", "", weeks(4))
 
         detail = vows.detail(id).first()!!
         assertEquals(listOf(10, 20, 20, 20), detail.periods.map { it.amount })
@@ -132,7 +133,7 @@ class VowsRepositoryWritesTest {
     @Test fun `the summary carries the latest terms for the edit sheet`() = runTest {
         val id = create("11-30", weeks(4), "40")
         count(id, "12-08", 13)
-        vows.edit(id, "", "70", weeks(5))
+        vows.edit(id, "", "70", "", weeks(5))
 
         val summary = summary(id)
 
@@ -145,11 +146,11 @@ class VowsRepositoryWritesTest {
     @Test fun `a change waiting for the next period survives a name-only edit with the latest values`() = runTest {
         val id = create("11-30", weeks(4), "40")
         count(id, "12-08", 13)
-        vows.edit(id, "", "70", weeks(4))
+        vows.edit(id, "", "70", "", weeks(4))
         val before = termsOf(id)
         val summary = summary(id)
 
-        vows.edit(id, "新", summary.latestTotal.toString(), Deadline.EndDate(summary.latestEndDate))
+        vows.edit(id, "新", summary.latestTotal.toString(), "", Deadline.EndDate(summary.latestEndDate))
 
         assertEquals("新", row(id).name)
         assertEquals(before, termsOf(id))
@@ -160,7 +161,7 @@ class VowsRepositoryWritesTest {
         val id = create("11-30", weeks(4), "40")
         count(id, "12-08", 13)
 
-        vows.edit(id, "", "70", weeks(4))
+        vows.edit(id, "", "70", "", weeks(4))
 
         assertEquals(listOf(10, 13, 29, 28), vows.detail(id).first()!!.periods.map { it.amount })
         assertEquals(40, summary(id).total)
@@ -169,17 +170,17 @@ class VowsRepositoryWritesTest {
     @Test fun `editing the deadline counts a duration from the start`() = runTest {
         val id = create("11-30", weeks(4), "40")
 
-        vows.edit(id, "", "40", weeks(6))
+        vows.edit(id, "", "40", "", weeks(6))
 
         assertEquals(LocalDate.parse("2027-01-10"), summary(id).endDate)
-        assertEquals(setOf(VowProblem.END_BEFORE_START), vows.edit(id, "", "40", Deadline.EndDate(date("11-29"))))
+        assertEquals(setOf(VowProblem.END_BEFORE_START), vows.edit(id, "", "40", "", Deadline.EndDate(date("11-29"))))
     }
 
     @Test fun `a closed vow can't be edited or extended`() = runTest {
         val id = create("12-01", days(31), "31", CheckIn.DAY)
         vows.close(id)
 
-        vows.edit(id, "新", "62", days(31))
+        vows.edit(id, "新", "62", "", days(31))
         vows.extend(id, days(10))
 
         assertNull(row(id).name)
@@ -237,7 +238,7 @@ class VowsRepositoryWritesTest {
         count(kept, "12-10", 1)
         vows.close(kept)
 
-        vows.edit(kept, "新", "62", days(31))
+        vows.edit(kept, "新", "62", "", days(31))
         vows.extend(kept, days(10))
         vows.close(kept)
 
@@ -302,6 +303,52 @@ class VowsRepositoryWritesTest {
         assertEquals(1, countOn(vow, "12-09"))
         assertTrue("goals alone", vows.setDayCounts(date("12-08"), mapOf(goal to "3"), emptyMap()))
         assertEquals(3, goalCountOn("12-08"))
+    }
+
+    @Test fun `a vow can start with 已完成 carried over, counted in what's done`() = runTest {
+        assertEquals(
+            setOf(VowProblem.CARRIED_INVALID),
+            vows.create(NIANJING, "", "40", date("12-07"), weeks(4), CheckIn.WEEK, carriedText = "40"),
+        )
+        val id = create("12-07", weeks(4), "40", carriedText = "8")
+        assertEquals(8, termsOf(id).single().carriedOver)
+        count(id, "12-08", 2)
+        val summary = summary(id)
+        assertEquals(10, summary.done)
+        assertEquals(8, summary.latestCarriedOver)
+        // 40 − 8 = 32 over four weeks.
+        assertEquals(8, summary.current!!.amount)
+        assertEquals(10, vows.day(date("12-08")).first().rows.single().done)
+    }
+
+    @Test fun `the estimate shares what's left after 已完成`() = runTest {
+        assertEquals(
+            vows.estimate(CheckIn.WEEK, date("12-07"), weeks(4), "32"),
+            vows.estimate(CheckIn.WEEK, date("12-07"), weeks(4), "40", "8"),
+        )
+        assertNull(vows.estimate(CheckIn.WEEK, date("12-07"), weeks(4), "40", "40"))
+    }
+
+    @Test fun `changing 已完成 applies like a total change, waiting once this period is met`() = runTest {
+        val unmet = create("12-07", weeks(4), "40")
+        assertEquals(setOf(VowProblem.CARRIED_INVALID), vows.edit(unmet, "", "40", "41", weeks(4)))
+        vows.edit(unmet, "", "40", "20", weeks(4))
+        assertEquals(listOf(date("12-07") to 0, date("12-07") to 20), termsOf(unmet).map { it.effectiveFrom to it.carriedOver })
+        assertEquals("(40 − 20) ÷ 4", 5, summary(unmet).current!!.amount)
+
+        val met = create("12-07", weeks(4), "40")
+        count(met, "12-08", 10)
+        vows.edit(met, "", "40", "20", weeks(4))
+        assertEquals(listOf(date("12-07") to 0, date("12-14") to 20), termsOf(met).map { it.effectiveFrom to it.carriedOver })
+        assertEquals("this week keeps its amount", 10, summary(met).current!!.amount)
+        assertEquals(10, summary(met).done)
+        assertEquals("the edit sheet shows the change", 20, summary(met).latestCarriedOver)
+    }
+
+    @Test fun `extending keeps 已完成`() = runTest {
+        val id = create("11-02", weeks(4), "40", carriedText = "8")
+        assertEquals(emptySet<VowProblem>(), vows.extend(id, weeks(2)))
+        assertEquals(8, termsOf(id).last().carriedOver)
     }
 
     @Test fun `counts are refused before the start and from the closed date`() = runTest {

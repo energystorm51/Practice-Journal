@@ -18,7 +18,13 @@ enum class DeadlineChoice { DURATION, END_DATE }
 enum class VowSheetStep { FORM, CONFIRM }
 
 /** What an estimate is worked out from; a new one is needed whenever this changes. */
-data class EstimateInput(val checkIn: CheckIn, val from: LocalDate, val deadline: Deadline, val totalText: String)
+data class EstimateInput(
+    val checkIn: CheckIn,
+    val from: LocalDate,
+    val deadline: Deadline,
+    val totalText: String,
+    val carriedText: String,
+)
 
 /** The vow sheet as typed so far. */
 data class VowForm(
@@ -45,14 +51,19 @@ data class VowForm(
     val opening: Int = 0,
     /** The total the vow's card shows, to name an unnamed vow the same way here. */
     val shownTotal: Int? = null,
+    /** 已完成: what was done before the vow was recorded here, such as on paper. Blank for 0. */
+    val carriedText: String = "",
 ) {
+    /** 已完成 as a number, 0 while blank or not a number. */
+    val carried: Int get() = carriedText.trim().toIntOrNull() ?: 0
+
     val deadline: Deadline
         get() = when (deadlineChoice) {
             DeadlineChoice.DURATION -> Deadline.Duration(durationText.trim().toIntOrNull() ?: 0, durationUnit)
             DeadlineChoice.END_DATE -> Deadline.EndDate(endDate)
         }
 
-    val estimateInput: EstimateInput get() = EstimateInput(checkIn, countFrom, deadline, totalText)
+    val estimateInput: EstimateInput get() = EstimateInput(checkIn, countFrom, deadline, totalText, carriedText)
 
     /** Problems worth showing: a box nobody has typed in yet isn't marked wrong. */
     val shownProblems: Set<VowProblem>

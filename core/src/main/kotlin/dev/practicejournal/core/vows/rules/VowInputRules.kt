@@ -18,12 +18,27 @@ internal fun parseTotal(text: String): Int? = parseWholeNumber(text, 1..MAX_TOTA
  */
 internal fun parseVowCount(text: String): Int? = if (text.isBlank()) 0 else parseWholeNumber(text, 0..MAX_TOTAL)
 
-/** What stops a vow from being saved. The name is optional, and trimmed first. */
-internal fun vowProblems(name: String, totalText: String, start: LocalDate, deadline: Deadline): Set<VowProblem> =
+/** 已完成, what was done before the vow was recorded here: blank is 0. Below the total is checked apart. */
+internal fun parseCarried(text: String): Int? = if (text.isBlank()) 0 else parseWholeNumber(text, 0..MAX_TOTAL)
+
+/**
+ * What stops a vow from being saved. The name and 已完成 are optional; the name is trimmed
+ * first, and 已完成 must be below the total.
+ */
+internal fun vowProblems(
+    name: String,
+    totalText: String,
+    carriedText: String,
+    start: LocalDate,
+    deadline: Deadline,
+): Set<VowProblem> =
     buildSet {
         val trimmed = name.trim()
         if (trimmed.codePointCount(0, trimmed.length) > MAX_NAME_LENGTH) add(VowProblem.NAME_TOO_LONG)
-        if (parseTotal(totalText) == null) add(VowProblem.TOTAL_INVALID)
+        val total = parseTotal(totalText)
+        if (total == null) add(VowProblem.TOTAL_INVALID)
+        val carried = parseCarried(carriedText)
+        if (carried == null || (total != null && carried >= total)) add(VowProblem.CARRIED_INVALID)
         when (deadline) {
             is Deadline.Duration ->
                 if (deadline.amount !in 1..MAX_DURATION) add(VowProblem.DURATION_INVALID)

@@ -128,4 +128,27 @@ class StatusRulesTest {
         assertFalse("completed before", isActiveDuring(vow, d("2027-01-12"), d("2027-01-13"), d("2027-01-31")))
         assertTrue("completed inside", isActiveDuring(vow, d("2027-01-12"), d("2027-01-12"), d("2027-01-31")))
     }
+
+    @Test fun `what's carried over counts towards completion`() {
+        val carried = vow(VowTerms(d("2027-01-04"), d("2027-01-04"), 100, d("2027-01-31"), Anchor.START, carriedOver = 40))
+        assertEquals(d("2027-01-05"), completionDay(carried, mapOf(d("2027-01-05") to 60)))
+        assertNull(completionDay(carried, mapOf(d("2027-01-05") to 59)))
+    }
+
+    @Test fun `more carried over waiting for the next period doesn't complete the vow early`() {
+        val raised = vow(
+            terms("2027-01-04", 100),
+            VowTerms(d("2027-01-18"), d("2027-01-18"), 100, d("2027-01-31"), Anchor.START, carriedOver = 50),
+        )
+        val counts = mapOf(d("2027-01-12") to 60)
+        assertEquals("not while the old terms still need 100", d("2027-01-18"), completionDay(raised, counts))
+    }
+
+    @Test fun `less carried over from the next period on puts completion off`() {
+        val lowered = vow(
+            VowTerms(d("2027-01-04"), d("2027-01-04"), 100, d("2027-01-31"), Anchor.START, carriedOver = 50),
+            VowTerms(d("2027-01-11"), d("2027-01-18"), 100, d("2027-01-31"), Anchor.START, carriedOver = 0),
+        )
+        assertNull(completionDay(lowered, mapOf(d("2027-01-05") to 50)))
+    }
 }

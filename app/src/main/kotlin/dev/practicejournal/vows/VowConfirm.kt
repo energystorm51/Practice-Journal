@@ -72,6 +72,13 @@ internal fun VowConfirm(form: VowForm, onBack: () -> Unit, onCommit: () -> Unit)
         Column {
             ConfirmRow(stringResource(R.string.vows_field_total), stringResource(R.string.vows_amount_with_unit, total, unit))
             HorizontalDivider(color = AppTheme.colors.border)
+            if (form.carried > 0) {
+                ConfirmRow(
+                    stringResource(R.string.vows_field_carried),
+                    stringResource(R.string.vows_amount_with_unit, form.carried, unit),
+                )
+                HorizontalDivider(color = AppTheme.colors.border)
+            }
             ConfirmRow(stringResource(R.string.vows_field_start), dateNumeric(form.start))
             HorizontalDivider(color = AppTheme.colors.border)
             ConfirmRow(stringResource(R.string.vows_confirm_end), dateNumeric(estimate.endDate))

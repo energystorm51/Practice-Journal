@@ -38,7 +38,7 @@ class ActiveVowsTest {
     private fun vow(id: Long, name: String) = VowSummary(
         id = id, type = PracticeType.BAIHUA, name = name, total = 100, done = 0, startDate = start,
         endDate = start.plusDays(99), daysLeft = 77, checkIn = CheckIn.DAY, status = VowStatus.ACTIVE, current = null,
-        latestTotal = 100, latestEndDate = start.plusDays(99), anchor = Anchor.END,
+        latestTotal = 100, latestCarriedOver = 0, latestEndDate = start.plusDays(99), anchor = Anchor.END,
     )
 
     private fun show() = compose.setContent {

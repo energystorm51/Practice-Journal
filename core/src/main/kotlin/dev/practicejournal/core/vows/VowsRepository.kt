@@ -30,6 +30,7 @@ import dev.practicejournal.core.vows.rules.endDateOf
 import dev.practicejournal.core.vows.rules.estimate as estimateOf
 import dev.practicejournal.core.vows.rules.isEnhanced
 import dev.practicejournal.core.vows.rules.newTerms
+import dev.practicejournal.core.vows.rules.parseCarried
 import dev.practicejournal.core.vows.rules.parseTotal
 import dev.practicejournal.core.vows.rules.parseVowCount
 import dev.practicejournal.core.vows.rules.periodProgress
@@ -122,19 +123,29 @@ class VowsRepository internal constructor(
             .map { it.summary(today) }
     }.flowOn(workContext)
 
-    /** What stops a vow from being saved; empty when it can be. */
-    fun problems(name: String, totalText: String, start: LocalDate, deadline: Deadline): Set<VowProblem> =
-        vowProblems(name, totalText, start, deadline)
+    /** What stops a vow from being saved; empty when it can be. [carriedText] is 已完成, blank for 0. */
+    fun problems(name: String, totalText: String, carriedText: String, start: LocalDate, deadline: Deadline): Set<VowProblem> =
+        vowProblems(name, totalText, carriedText, start, deadline)
 
-    /** What a new vow would ask for, or null while what's typed can't be saved. */
-    suspend fun estimate(checkIn: CheckIn, start: LocalDate, deadline: Deadline, totalText: String): VowEstimate? {
-        if (vowProblems("", totalText, start, deadline).isNotEmpty()) return null
+    /** What a new vow would ask for, sharing what's left after 已完成, or null while what's typed can't be saved. */
+    suspend fun estimate(
+        checkIn: CheckIn,
+        start: LocalDate,
+        deadline: Deadline,
+        totalText: String,
+        carriedText: String = "",
+    ): VowEstimate? {
+        if (vowProblems("", totalText, carriedText, start, deadline).isNotEmpty()) return null
         val total = parseTotal(totalText)!!
+        val carried = parseCarried(carriedText)!!
         // A long daily vow has hundreds of periods to share the total across.
-        return withContext(workContext) { estimateOf(checkIn, start, deadline, total) }
+        return withContext(workContext) { estimateOf(checkIn, start, deadline, total, carried) }
     }
 
-    /** Makes a vow, last in the order. Returns its problems instead if it can't be saved. */
+    /**
+     * Makes a vow, last in the order. [carriedText] is 已完成, what was done before, such as on
+     * paper: blank for 0. Returns its problems instead if it can't be saved.
+     */
     suspend fun create(
         type: PracticeType,
         name: String,
@@ -142,30 +153,35 @@ class VowsRepository internal constructor(
         start: LocalDate,
         deadline: Deadline,
         checkIn: CheckIn,
+        carriedText: String = "",
     ): Set<VowProblem> {
-        val problems = vowProblems(name, totalText, start, deadline)
+        val problems = vowProblems(name, totalText, carriedText, start, deadline)
         if (problems.isNotEmpty()) return problems
         vowDao.insertVowWithTerms(
             VowEntity(type = type, name = name.cleanName(), startDate = start, checkIn = checkIn, sortOrder = 0),
-            VowTermsEntity(0, start, start, parseTotal(totalText)!!, endDateOf(start, deadline), anchorOf(deadline)),
+            VowTermsEntity(
+                0, start, start, parseTotal(totalText)!!, endDateOf(start, deadline), anchorOf(deadline),
+                parseCarried(carriedText)!!,
+            ),
         )
         return problems
     }
 
     /**
-     * Saves the edit sheet. The name changes in place; a new total or end date applies from the
-     * current period, or from the next if that one is met, and past periods keep their amounts.
-     * A duration counts from the vow's start. A completed or closed vow is left as it is.
+     * Saves the edit sheet. The name changes in place; a new total, 已完成 or end date applies
+     * from the current period, or from the next if that one is met, and past periods keep their
+     * amounts. A duration counts from the vow's start. A completed or closed vow is left as it is.
      */
-    suspend fun edit(id: Long, name: String, totalText: String, deadline: Deadline): Set<VowProblem> {
+    suspend fun edit(id: Long, name: String, totalText: String, carriedText: String, deadline: Deadline): Set<VowProblem> {
         val worked = workNow(id) ?: return emptySet()
-        val problems = vowProblems(name, totalText, worked.vow.startDate, deadline)
+        val problems = vowProblems(name, totalText, carriedText, worked.vow.startDate, deadline)
         if (problems.isNotEmpty() || worked.isFinished()) return problems
         val total = parseTotal(totalText)!!
+        val carried = parseCarried(carriedText)!!
         val end = endDateOf(worked.vow.startDate, deadline)
         val latest = worked.vow.terms.last()
-        val terms = if (total != latest.total || end != latest.endDate) {
-            changedTerms(worked, total, end, anchorOf(deadline))
+        val terms = if (total != latest.total || carried != latest.carriedOver || end != latest.endDate) {
+            changedTerms(worked, total, carried, end, anchorOf(deadline))
         } else {
             null
         }
@@ -177,16 +193,19 @@ class VowsRepository internal constructor(
     }
 
     /**
-     * Moves the end date out, keeping the total. A duration counts from the day after the current
+     * Moves the end date out, keeping the total and 已完成. A duration counts from the day after the current
      * end date; an end date must come after it. A completed or closed vow is left as it is.
      */
     suspend fun extend(id: Long, deadline: Deadline): Set<VowProblem> {
         val worked = workNow(id) ?: return emptySet()
         val from = worked.end.plusDays(1)
-        val total = worked.vow.terms.last().total
-        val problems = vowProblems("", total.toString(), from, deadline)
+        val latest = worked.vow.terms.last()
+        val problems = vowProblems("", latest.total.toString(), "", from, deadline)
         if (problems.isNotEmpty() || worked.isFinished()) return problems
-        vowDao.replaceTerms(id, changedTerms(worked, total, endDateOf(from, deadline), anchorOf(deadline)))
+        vowDao.replaceTerms(
+            id,
+            changedTerms(worked, latest.total, latest.carriedOver, endDateOf(from, deadline), anchorOf(deadline)),
+        )
         return problems
     }
 
@@ -285,11 +304,17 @@ class VowsRepository internal constructor(
     private suspend fun VowWork.isFinished(): Boolean = !isOnList(today.first())
 
     /** The vow's terms with a change made today, as rows to store in place of the old ones. */
-    private suspend fun changedTerms(work: VowWork, total: Int, end: LocalDate, anchor: Anchor): List<VowTermsEntity> {
+    private suspend fun changedTerms(
+        work: VowWork,
+        total: Int,
+        carried: Int,
+        end: LocalDate,
+        anchor: Anchor,
+    ): List<VowTermsEntity> {
         val vow = work.vow
         val today = today.first()
         return withContext(workContext) {
-            withTerms(vow.terms, newTerms(vow, work.counts, today, total, end, anchor)).map { it.toEntity(vow.id) }
+            withTerms(vow.terms, newTerms(vow, work.counts, today, total, end, anchor, carried)).map { it.toEntity(vow.id) }
         }
     }
 

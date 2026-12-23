@@ -20,7 +20,7 @@ data class VowRow(
     val amount: Int, // what the period holding that day asks for
     val periodProgress: Int, // recorded in that period through that day
     val met: Boolean,
-    val done: Int, // everything recorded through that day
+    val done: Int, // 已完成 carried over, plus everything recorded through that day
     val total: Int, // the total in force that day
     val expired: Boolean, // the day is after the plan's end
 )

@@ -11,7 +11,8 @@ internal data class PeriodAmount(val period: Period, val amount: Int)
 
 /**
  * The amount of every planned period, and of any overdue ones up to [through], oldest first.
- * Each is what was left when the period started, shared by weight with the periods planned
+ * Each is what was left when the period started (the total, less what was carried over and
+ * what was recorded before it), shared by weight with the periods planned
  * after it; the last planned period and every overdue one ask for all of it. [counts] are
  * this vow's counts by date.
  *
@@ -44,7 +45,7 @@ private fun walk(
     return periodsThrough(vow.checkIn, shares.last().plan, through).map { period ->
         while (counted < dated.size && dated[counted].key < period.start) done += dated[counted++].value
         val termsIndex = vow.terms.indexOfLast { it.effectiveFrom <= period.start }
-        val left = maxOf(0L, vow.terms[termsIndex].total - done)
+        val left = maxOf(0L, vow.terms[termsIndex].toRecord - done)
         PeriodAmount(period, shares[termsIndex].of(period, left).toInt()).also { done += assumed(it) }
     }
 }

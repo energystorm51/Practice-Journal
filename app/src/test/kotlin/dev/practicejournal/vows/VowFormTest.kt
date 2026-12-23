@@ -6,6 +6,7 @@ import dev.practicejournal.core.vows.model.DurationUnit
 import dev.practicejournal.core.vows.model.VowProblem
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class VowFormTest {
@@ -32,4 +33,20 @@ class VowFormTest {
         setOf(VowProblem.TOTAL_INVALID, VowProblem.DURATION_INVALID),
         form.copy(totalText = "0", durationText = "x").shownProblems,
     )
+
+    @Test fun `已完成 typed at or above the total is marked wrong`() = assertEquals(
+        setOf(VowProblem.CARRIED_INVALID),
+        form.copy(carriedText = "100", problems = setOf(VowProblem.CARRIED_INVALID)).shownProblems,
+    )
+
+    @Test fun `a new estimate is needed when 已完成 changes`() {
+        val before = form.copy(totalText = "100").estimateInput
+        assertEquals(before, form.copy(totalText = "100").estimateInput)
+        assertNotEquals(before, form.copy(totalText = "100", carriedText = "10").estimateInput)
+    }
+
+    @Test fun `已完成 reads as a number, blank as 0`() {
+        assertEquals(0, form.carried)
+        assertEquals(12, form.copy(carriedText = " 12 ").carried)
+    }
 }

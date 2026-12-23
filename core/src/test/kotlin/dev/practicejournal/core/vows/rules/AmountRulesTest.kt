@@ -127,4 +127,21 @@ class AmountRulesTest {
         )
         assertEquals(listOf(17, 13, 33, 50, 100), amountsOf(vow, through = "2027-01-06"))
     }
+
+    @Test fun `what's carried over is taken off before the total is shared`() {
+        val carried = vow(CheckIn.WEEK, VowTerms(d("2027-01-04"), d("2027-01-04"), 100, d("2027-01-31"), Anchor.START, carriedOver = 20))
+        // 80 left, with nothing recorded: a quarter, a third, a half, then all of it.
+        assertEquals(listOf(20, 27, 40, 80), amountsOf(carried, through = "2027-01-31"))
+    }
+
+    @Test fun `carrying more over from the next period on lowers the amounts from then`() {
+        val raised = vow(
+            CheckIn.WEEK,
+            terms("2027-01-04", 100, "2027-01-31", Anchor.START),
+            VowTerms(d("2027-01-11"), d("2027-01-11"), 100, d("2027-01-31"), Anchor.START, carriedOver = 40),
+        )
+        // 25 the first week leaves 100 − 40 − 25 = 35 from the second: a third, a half, then all of it.
+        val counts = mapOf(d("2027-01-04") to 25)
+        assertEquals(listOf(25, 12, 18, 35), amountsOf(raised, counts, through = "2027-01-31"))
+    }
 }

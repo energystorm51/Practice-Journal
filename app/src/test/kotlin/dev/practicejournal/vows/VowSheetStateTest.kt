@@ -145,6 +145,57 @@ class VowSheetStateTest {
         assertEquals("200", sheet.form.value!!.estimatedFor!!.totalText)
     }
 
+    @Test fun `已完成 must be below the total, and the estimate shares what's left`() = withSheet { sheet ->
+        sheet.openCreate()
+        advanceUntilIdle()
+        sheet.onTotalChange("100")
+        sheet.onDurationChange("10")
+        sheet.onCarriedChange("100")
+        advanceUntilIdle()
+        assertEquals(setOf(VowProblem.CARRIED_INVALID), sheet.form.value!!.problems)
+        assertFalse(sheet.form.value!!.canGoNext)
+
+        sheet.onCarriedChange("50")
+        advanceUntilIdle()
+        val form = sheet.form.value!!
+        assertTrue(form.canGoNext)
+        assertEquals(vows.estimate(form.checkIn, form.countFrom, form.deadline, "50"), form.estimate)
+    }
+
+    @Test fun `a new vow is made with its 已完成`() = withSheet { sheet ->
+        sheet.openCreate()
+        advanceUntilIdle()
+        sheet.onTotalChange("100")
+        sheet.onCarriedChange("30")
+        sheet.onDurationChange("10")
+        advanceUntilIdle()
+        sheet.onNext()
+        sheet.onSave()
+        advanceUntilIdle()
+        assertEquals(30, vows.list.first().active.single().done)
+    }
+
+    @Test fun `editing starts from the latest 已完成, and saves a change to it`() = withSheet { sheet ->
+        vows.create(
+            PracticeType.BAIHUA, "", "100", today.minusDays(5), Deadline.EndDate(today.plusDays(20)), CheckIn.DAY,
+            carriedText = "12",
+        )
+        val vow = vows.list.first().active.single()
+        sheet.openEdit(vow)
+        advanceUntilIdle()
+        assertEquals("12", sheet.form.value!!.carriedText)
+        sheet.onCarriedChange("20")
+        sheet.onSave()
+        advanceUntilIdle()
+        assertEquals(20, vows.list.first().active.single().latestCarriedOver)
+    }
+
+    @Test fun `a vow with nothing carried over opens its edit with the box empty`() = withSheet { sheet ->
+        sheet.openEdit(savedVow())
+        advanceUntilIdle()
+        assertEquals("", sheet.form.value!!.carriedText)
+    }
+
     @Test fun `editing starts from the latest total and end date`() = withSheet { sheet ->
         val vow = savedVow()
         sheet.openEdit(vow)

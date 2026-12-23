@@ -34,12 +34,24 @@ class EditRulesTest {
         counts: Map<LocalDate, Int> = emptyMap(),
         endDate: String = "2027-01-31",
         vow: VowFacts = this.vow,
-    ) = newTerms(vow, counts, d(today), total, d(endDate), Anchor.START)
+    ) = newTerms(vow, counts, d(today), total, d(endDate), Anchor.START, carriedOver = 0)
 
     private fun VowFacts.with(new: VowTerms) = copy(terms = withTerms(terms, new))
 
     private fun amountsOf(vow: VowFacts, counts: Map<LocalDate, Int> = emptyMap()) =
         amounts(vow, counts, d("2027-01-04")).map { it.amount }
+
+    @Test fun `a change to what's carried over has the same timing as a total change`() {
+        assertEquals(
+            VowTerms(d("2027-01-11"), d("2027-01-18"), 100, d("2027-01-31"), Anchor.START, carriedOver = 30),
+            newTerms(vow, emptyMap(), d("2027-01-13"), 100, d("2027-01-31"), Anchor.START, carriedOver = 30),
+        )
+        val met = mapOf(d("2027-01-04") to 25, d("2027-01-12") to 25)
+        assertEquals(
+            VowTerms(d("2027-01-18"), d("2027-01-18"), 100, d("2027-01-31"), Anchor.START, carriedOver = 30),
+            newTerms(vow, met, d("2027-01-13"), 100, d("2027-01-31"), Anchor.START, carriedOver = 30),
+        )
+    }
 
     @Test fun `a change applies to an unmet period at once`() =
         assertEquals(terms("2027-01-11", "2027-01-18", 200), change("2027-01-13", 200))

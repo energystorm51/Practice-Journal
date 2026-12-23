@@ -45,6 +45,8 @@
     <string name="vows_field_type">类型</string>
     <string name="vows_field_name">名称</string>
     <string name="vows_field_total">总数</string>
+    <string name="vows_field_carried">已完成</string>
+    <string name="vows_field_carried_hint">可选，例如之前记在纸上的数</string>
     <string name="vows_field_start">开始</string>
     <string name="vows_field_deadline">期限</string>
     <string name="vows_field_check_in">检查周期</string>
@@ -70,6 +72,7 @@
     <string name="vows_problem_name_too_long">名称最多 %1$d 个字</string>
     <!-- Lowest, highest. -->
     <string name="vows_problem_total_invalid">请输入 %1$d 到 %2$d 之间的整数</string>
+    <string name="vows_problem_carried">已完成须少于总数</string>
     <string name="vows_problem_duration_invalid">请输入 %1$d 到 %2$d 之间的整数</string>
     <string name="vows_problem_end_before_start">截止日期不能早于开始日期</string>
     <!-- Extending: the new end date has to come after the current one. Current end date. -->

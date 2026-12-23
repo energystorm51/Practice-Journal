@@ -15,8 +15,9 @@ internal fun newTerms(
     total: Int,
     endDate: LocalDate,
     anchor: Anchor,
+    carriedOver: Int,
 ): VowTerms {
-    if (today < vow.startDate) return VowTerms(vow.startDate, vow.startDate, total, endDate, anchor)
+    if (today < vow.startDate) return VowTerms(vow.startDate, vow.startDate, total, endDate, anchor, carriedOver)
     val current = periodOn(vow.checkIn, plan(vow.checkIn, vow.terms), today)
     val next = current.end.plusDays(1)
     // Judged without any change already made in this period, so a correction isn't affected by
@@ -24,7 +25,7 @@ internal fun newTerms(
     val before = vow.copy(terms = vow.terms.filterNot { it.periodsFrom == next })
     val amount = amounts(before, counts, today).first { it.period.start == current.start }.amount
     val met = isMet(amount, periodProgress(current, counts, today))
-    return VowTerms(if (met) next else current.start, next, total, endDate, anchor)
+    return VowTerms(if (met) next else current.start, next, total, endDate, anchor, carriedOver)
 }
 
 /**

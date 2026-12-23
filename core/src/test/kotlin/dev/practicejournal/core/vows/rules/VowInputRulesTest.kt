@@ -14,7 +14,7 @@ class VowInputRulesTest {
     private val year = Deadline.Duration(1, DurationUnit.YEAR)
 
     private fun problems(name: String = "", total: String = "1000", deadline: Deadline = year) =
-        vowProblems(name, total, start, deadline)
+        vowProblems(name, total, "", start, deadline)
 
     @Test fun `a total is a whole number from 1 to 999999`() {
         assertEquals(1, parseTotal(" 1 "))
@@ -58,5 +58,20 @@ class VowInputRulesTest {
             setOf(VowProblem.END_BEFORE_START),
             problems(deadline = Deadline.EndDate(start.minusDays(1))),
         )
+    }
+
+    @Test fun `what's carried over is optional and must be below the total`() {
+        assertEquals(emptySet<VowProblem>(), vowProblems("", "1000", "", start, year))
+        assertEquals(emptySet<VowProblem>(), vowProblems("", "1000", " 999 ", start, year))
+        listOf("1000", "1001", "abc", "-1").forEach {
+            assertEquals(it, setOf(VowProblem.CARRIED_INVALID), vowProblems("", "1000", it, start, year))
+        }
+        assertEquals(setOf(VowProblem.TOTAL_INVALID), vowProblems("", "", "5", start, year))
+    }
+
+    @Test fun `what's carried over is blank for 0 or a whole number`() {
+        assertEquals(0, parseCarried(""))
+        assertEquals(12, parseCarried(" 12 "))
+        assertNull(parseCarried("x"))
     }
 }

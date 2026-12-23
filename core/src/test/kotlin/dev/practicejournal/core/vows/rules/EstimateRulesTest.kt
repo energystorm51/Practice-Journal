@@ -90,4 +90,9 @@ class EstimateRulesTest {
 
     @Test fun `periods already over count only what was recorded`() =
         assertEquals(listOf(25, 33, 34, 33), planned(emptyMap(), "2027-01-11"))
+
+    @Test fun `an estimate shares only what's left after what's carried over`() = assertEquals(
+        estimate(CheckIn.DAY, d("2026-12-22"), oneYear, 900),
+        estimate(CheckIn.DAY, d("2026-12-22"), oneYear, 1000, carriedOver = 100),
+    )
 }

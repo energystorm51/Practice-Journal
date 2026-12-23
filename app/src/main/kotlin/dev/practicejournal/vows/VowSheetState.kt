@@ -49,7 +49,7 @@ class VowSheetState(
     private suspend fun keepEstimating() {
         current.map { it?.estimateInput }.distinctUntilChanged().debounce(ESTIMATE_DELAY_MS).collectLatest { input ->
             if (input == null) return@collectLatest
-            val estimate = vows.estimate(input.checkIn, input.from, input.deadline, input.totalText)
+            val estimate = vows.estimate(input.checkIn, input.from, input.deadline, input.totalText, input.carriedText)
             current.update { if (it?.estimateInput == input) it.copy(estimate = estimate, estimatedFor = input) else it }
         }
     }
@@ -70,6 +70,7 @@ class VowSheetState(
             totalText = vow.latestTotal.toString(), start = vow.startDate, deadlineChoice = DeadlineChoice.END_DATE,
             durationText = "", durationUnit = DurationUnit.MONTH, endDate = vow.latestEndDate, checkIn = vow.checkIn,
             countFrom = vow.startDate, opening = opening,
+            carriedText = vow.latestCarriedOver.takeIf { it > 0 }?.toString().orEmpty(),
         )
     }
 
@@ -101,6 +102,7 @@ class VowSheetState(
     fun onTypeChange(type: PracticeType) = change { it.copy(type = type) }
     fun onNameChange(name: String) = change { it.copy(name = name) }
     fun onTotalChange(text: String) = change { it.copy(totalText = text) }
+    fun onCarriedChange(text: String) = change { it.copy(carriedText = text) }
     fun onStartChange(date: LocalDate) = change { it.copy(start = date, countFrom = date) }
     fun onDeadlineChoice(choice: DeadlineChoice) = change { it.copy(deadlineChoice = choice) }
     fun onDurationChange(text: String) = change { it.copy(durationText = text) }
@@ -120,8 +122,10 @@ class VowSheetState(
             val problems = when (saving.mode) {
                 VowSheetMode.CREATE -> vows.create(
                     saving.type, saving.name, saving.totalText, saving.start, saving.deadline, saving.checkIn,
+                    saving.carriedText,
                 )
-                VowSheetMode.EDIT -> vows.edit(saving.vowId!!, saving.name, saving.totalText, saving.deadline)
+                VowSheetMode.EDIT ->
+                    vows.edit(saving.vowId!!, saving.name, saving.totalText, saving.carriedText, saving.deadline)
                 VowSheetMode.EXTEND -> vows.extend(saving.vowId!!, saving.deadline)
             }
             current.update { now ->
@@ -144,8 +148,10 @@ class VowSheetState(
         current.update { form -> form?.takeUnless { it.saving }?.let(edit)?.checked() ?: form }
 
     private fun VowForm.checked(): VowForm {
-        // An extension keeps the name and total; only its new end date is checked.
-        val checkedName = if (mode == VowSheetMode.EXTEND) "" else name
-        return copy(problems = vows.problems(checkedName, totalText, countFrom, deadline))
+        // An extension keeps the name, total and 已完成; only its new end date is checked.
+        val extending = mode == VowSheetMode.EXTEND
+        val checkedName = if (extending) "" else name
+        val checkedCarried = if (extending) "" else carriedText
+        return copy(problems = vows.problems(checkedName, totalText, checkedCarried, countFrom, deadline))
     }
 }
