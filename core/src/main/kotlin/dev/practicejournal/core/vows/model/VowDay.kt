@@ -1,6 +1,7 @@
 package dev.practicejournal.core.vows.model
 
 import dev.practicejournal.core.goals.model.PracticeType
+import dev.practicejournal.core.vows.rules.isMet
 
 /**
  * The vows to keep on one day, in the order set. [enhanced] is true on a lotus day that also
@@ -22,3 +23,14 @@ data class VowRow(
     val total: Int, // the total in force that day
     val expired: Boolean, // the day is after the plan's end
 )
+
+/**
+ * This row as it would read with [count] recorded that day in place of the saved count, so a
+ * count can be shown before it's saved. The period's progress and the vow's total done move by
+ * the same difference, and whether the period is met is worked out again from the new progress.
+ */
+fun VowRow.withCount(count: Int): VowRow {
+    val difference = count - this.count
+    val progress = periodProgress + difference
+    return copy(count = count, periodProgress = progress, done = done + difference, met = isMet(amount, progress))
+}
