@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.practicejournal.PracticeJournalApp
 import dev.practicejournal.core.vows.VowsRepository
 import dev.practicejournal.core.vows.model.VowSummary
+import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,16 +24,21 @@ data class VowsUiState(
     val finished: List<VowSummary> = emptyList(),
     /** The vow 结束 was tapped on, waiting for the user to confirm. */
     val confirmClose: Long? = null,
+    /** The vow sheet, while it's open. */
+    val sheet: VowForm? = null,
 ) {
     val isEmpty: Boolean get() = active.isEmpty() && finished.isEmpty()
 }
 
-class VowsViewModel(private val vows: VowsRepository) : ViewModel() {
+class VowsViewModel(private val vows: VowsRepository, today: Flow<LocalDate>) : ViewModel() {
 
     private val confirmClose = MutableStateFlow<Long?>(null)
 
-    val state: StateFlow<VowsUiState> = combine(vows.list, confirmClose) { list, confirm ->
-        VowsUiState(loading = false, active = list.active, finished = list.finished, confirmClose = confirm)
+    /** + 许愿, and 延期 on an expired card. */
+    val sheet = VowSheetState(vows, today, viewModelScope)
+
+    val state: StateFlow<VowsUiState> = combine(vows.list, confirmClose, sheet.form) { list, confirm, form ->
+        VowsUiState(loading = false, active = list.active, finished = list.finished, confirmClose = confirm, sheet = form)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VowsUiState())
 
     /** The active vows after a drag. */
@@ -49,15 +56,16 @@ class VowsViewModel(private val vows: VowsRepository) : ViewModel() {
 
     fun onCloseConfirm() {
         val id = confirmClose.value ?: return
-        viewModelScope.launch {
-            vows.close(id)
-            confirmClose.value = null
-        }
+        confirmClose.value = null
+        viewModelScope.launch { vows.close(id) }
     }
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { VowsViewModel((this[APPLICATION_KEY] as PracticeJournalApp).container.vows) }
+            initializer {
+                val container = (this[APPLICATION_KEY] as PracticeJournalApp).container
+                VowsViewModel(container.vows, container.days.today)
+            }
         }
     }
 }

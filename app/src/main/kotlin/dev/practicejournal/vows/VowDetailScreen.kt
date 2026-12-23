@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.practicejournal.R
@@ -46,18 +47,25 @@ import dev.practicejournal.theme.textButtonColors
 import kotlinx.coroutines.flow.first
 import dev.practicejournal.components.vowName
 
-/** The list items above the periods: the top bar, the title, the summary and the 每期 label. */
-private const val ITEMS_BEFORE_PERIODS = 4
+private const val BAR_KEY = "bar"
+private const val TITLE_KEY = "title"
+private const val SUMMARY_KEY = "summary"
+private const val PERIODS_KEY = "periods"
+
+/** The list items above the periods, in order; each period's key is its start date. */
+private val HeaderKeys = listOf(BAR_KEY, TITLE_KEY, SUMMARY_KEY, PERIODS_KEY)
 
 /** A vow's page: what's been done, every period, and 修改 / 结束许愿 while it's still going. */
 @Composable
 fun VowDetailScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onSheetOpen: (Boolean) -> Unit = {},
     viewModel: VowDetailViewModel = viewModel(factory = VowDetailViewModel.Factory),
-    sheet: VowSheetViewModel = viewModel(factory = VowSheetViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val sheet = viewModel.sheet
+    ReportSheetOpen(state.sheet != null, onSheetOpen)
     LaunchedEffect(state.closed) { if (state.closed) onBack() }
     val detail = state.detail
     if (detail == null) {
@@ -71,12 +79,15 @@ fun VowDetailScreen(
     LaunchedEffect(detail) {
         if (scrolled) return@LaunchedEffect
         scrolled = true
-        val current = detail.periods.indexOfFirst { it.state == PeriodState.CURRENT }
-        if (current < 0) return@LaunchedEffect
-        val index = ITEMS_BEFORE_PERIODS + current
+        val current = detail.periods.firstOrNull { it.state == PeriodState.CURRENT }?.start ?: return@LaunchedEffect
+        // Every item's key, in the order the list draws them, to find the current period's place.
+        val keys = HeaderKeys + detail.periods.map { it.start }
         // Wait for the first layout, so what's on screen is known.
         snapshotFlow { list.layoutInfo.totalItemsCount }.first { it > 0 }
-        if (list.layoutInfo.visibleItemsInfo.none { it.index == index }) list.scrollToItem(index - 1)
+        if (list.layoutInfo.visibleItemsInfo.none { it.key == current }) {
+            // One row of the period before it stays in view above, for context.
+            list.scrollToItem((keys.indexOf(current) - 1).coerceAtLeast(0))
+        }
     }
 
     LazyColumn(
@@ -84,8 +95,8 @@ fun VowDetailScreen(
         state = list,
         contentPadding = PaddingValues(start = AppTheme.spacing.screenEdge, end = AppTheme.spacing.screenEdge, bottom = AppTheme.spacing.xl),
     ) {
-        item { TopBar(onBack = onBack, onEdit = if (state.finished) null else ({ sheet.openEdit(vow) })) }
-        item {
+        item(key = BAR_KEY) { TopBar(onBack = onBack, onEdit = if (state.finished) null else ({ sheet.openEdit(vow) })) }
+        item(key = TITLE_KEY) {
             Text(
                 vowName(vow),
                 style = AppTheme.type.titleDate,
@@ -93,8 +104,8 @@ fun VowDetailScreen(
                 modifier = Modifier.padding(vertical = AppTheme.spacing.m),
             )
         }
-        item { SummaryCard(vow) }
-        item {
+        item(key = SUMMARY_KEY) { SummaryCard(vow) }
+        item(key = PERIODS_KEY) {
             Text(
                 stringResource(R.string.vows_periods),
                 style = AppTheme.type.label,
@@ -120,7 +131,7 @@ fun VowDetailScreen(
     }
 
     if (state.confirmClose) CloseVowDialog(onConfirm = viewModel::onCloseConfirm, onDismiss = viewModel::onCloseCancel)
-    VowSheet(sheet)
+    VowSheet(state.sheet, sheet)
 }
 
 /** "‹ 许愿" back to the list on the left; 修改 on the right while the vow can still change. */
@@ -135,7 +146,7 @@ private fun TopBar(onBack: () -> Unit, onEdit: (() -> Unit)?) {
         Row(
             Modifier
                 .clip(AppTheme.shapes.pill)
-                .clickable(onClick = onBack)
+                .clickable(role = Role.Button, onClick = onBack)
                 .heightIn(min = AppTheme.spacing.minTouchTarget)
                 .padding(end = AppTheme.spacing.m),
             verticalAlignment = Alignment.CenterVertically,

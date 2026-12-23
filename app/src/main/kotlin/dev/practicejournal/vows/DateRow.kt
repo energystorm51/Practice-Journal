@@ -47,7 +47,7 @@ internal fun DateRow(label: String, date: LocalDate, today: LocalDate, enabled: 
         Text(label, style = AppTheme.type.body, color = AppTheme.colors.textSecondary, modifier = Modifier.weight(1f))
         val value = dateNumeric(date)
         Text(
-            if (date == today) value + stringResource(R.string.vows_today_suffix) else value,
+            if (date == today) stringResource(R.string.vows_date_today, value) else value,
             style = AppTheme.type.body,
             color = valueColor,
         )

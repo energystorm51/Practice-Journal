@@ -48,10 +48,13 @@
     <string name="vows_field_start">开始</string>
     <string name="vows_field_deadline">期限</string>
     <string name="vows_field_check_in">检查周期</string>
-    <!-- After a date that is today: 2026-12-23（今天）. -->
-    <string name="vows_today_suffix">（今天）</string>
+    <!-- A date that is today: 2026-12-23（今天）. Date. -->
+    <string name="vows_date_today">%1$s（今天）</string>
     <string name="vows_deadline_duration">时长</string>
     <string name="vows_deadline_end_date">截止日期</string>
+    <!-- The duration's number box and its unit menu. -->
+    <string name="vows_field_duration">时长</string>
+    <string name="vows_unit_picker">单位</string>
     <string name="vows_unit_day">天</string>
     <string name="vows_unit_week">周</string>
     <string name="vows_unit_month">月</string>

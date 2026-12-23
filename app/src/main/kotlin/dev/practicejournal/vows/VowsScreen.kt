@@ -10,7 +10,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -34,10 +36,12 @@ private val Dash = 6.dp
 fun VowsScreen(
     modifier: Modifier = Modifier,
     onOpen: (Long) -> Unit = {},
+    onSheetOpen: (Boolean) -> Unit = {},
     viewModel: VowsViewModel = viewModel(factory = VowsViewModel.Factory),
-    sheet: VowSheetViewModel = viewModel(factory = VowSheetViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val sheet = viewModel.sheet
+    ReportSheetOpen(state.sheet != null, onSheetOpen)
     VowsContent(
         state,
         onOpen = onOpen,
@@ -48,7 +52,7 @@ fun VowsScreen(
         modifier = modifier,
     )
     if (state.confirmClose != null) CloseVowDialog(onConfirm = viewModel::onCloseConfirm, onDismiss = viewModel::onCloseCancel)
-    VowSheet(sheet)
+    VowSheet(state.sheet, sheet)
 }
 
 @Composable
@@ -121,5 +125,15 @@ private fun AddVowButton(onClick: () -> Unit) {
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(AppTheme.spacing.m),
         )
+    }
+}
+
+/** Tells the app frame while a sheet is open here, so the 已到期 prompt waits rather than stacking on it. */
+@Composable
+internal fun ReportSheetOpen(open: Boolean, onSheetOpen: (Boolean) -> Unit) {
+    val latest by rememberUpdatedState(onSheetOpen)
+    DisposableEffect(open) {
+        latest(open)
+        onDispose { if (open) latest(false) }
     }
 }

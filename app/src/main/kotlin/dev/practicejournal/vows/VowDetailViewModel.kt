@@ -11,6 +11,8 @@ import dev.practicejournal.core.vows.VowsRepository
 import dev.practicejournal.core.vows.model.VowDetail
 import dev.practicejournal.core.vows.model.VowStatus
 import dev.practicejournal.navigation.VOW_ID_ARG
+import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,20 +27,25 @@ data class VowDetailUiState(
     val confirmClose: Boolean = false,
     /** Set once the vow is closed here, so the page goes back to the list. */
     val closed: Boolean = false,
+    /** The edit sheet, while it's open. */
+    val sheet: VowForm? = null,
 ) {
     /** A completed or closed vow's page is read-only. */
     val finished: Boolean
         get() = detail?.summary?.status.let { it == VowStatus.COMPLETED || it == VowStatus.CLOSED }
 }
 
-class VowDetailViewModel(private val id: Long, private val vows: VowsRepository) : ViewModel() {
+class VowDetailViewModel(private val id: Long, private val vows: VowsRepository, today: Flow<LocalDate>) : ViewModel() {
 
     private val confirmClose = MutableStateFlow(false)
     private val closed = MutableStateFlow(false)
 
+    /** 修改. */
+    val sheet = VowSheetState(vows, today, viewModelScope)
+
     val state: StateFlow<VowDetailUiState> =
-        combine(vows.detail(id), confirmClose, closed) { detail, confirm, closed ->
-            VowDetailUiState(loading = false, detail = detail, confirmClose = confirm, closed = closed)
+        combine(vows.detail(id), confirmClose, closed, sheet.form) { detail, confirm, closed, form ->
+            VowDetailUiState(loading = false, detail = detail, confirmClose = confirm, closed = closed, sheet = form)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VowDetailUiState())
 
     fun onClose() {
@@ -50,9 +57,10 @@ class VowDetailViewModel(private val id: Long, private val vows: VowsRepository)
     }
 
     fun onCloseConfirm() {
+        if (!confirmClose.value) return
+        confirmClose.value = false
         viewModelScope.launch {
             vows.close(id)
-            confirmClose.value = false
             closed.value = true
         }
     }
@@ -61,7 +69,8 @@ class VowDetailViewModel(private val id: Long, private val vows: VowsRepository)
         val Factory = viewModelFactory {
             initializer {
                 val id = checkNotNull(createSavedStateHandle().get<String>(VOW_ID_ARG)).toLong()
-                VowDetailViewModel(id, (this[APPLICATION_KEY] as PracticeJournalApp).container.vows)
+                val container = (this[APPLICATION_KEY] as PracticeJournalApp).container
+                VowDetailViewModel(id, container.vows, container.days.today)
             }
         }
     }

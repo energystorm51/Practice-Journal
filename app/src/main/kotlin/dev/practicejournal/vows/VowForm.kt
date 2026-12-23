@@ -41,6 +41,10 @@ data class VowForm(
     val estimatedFor: EstimateInput? = null,
     val step: VowSheetStep = VowSheetStep.FORM,
     val saving: Boolean = false,
+    /** Which opening of the sheet this is, so a late save result can tell it's still the same one. */
+    val opening: Int = 0,
+    /** The total the vow's card shows, to name an unnamed vow the same way here. */
+    val shownTotal: Int? = null,
 ) {
     val deadline: Deadline
         get() = when (deadlineChoice) {

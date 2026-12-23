@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,19 +20,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.practicejournal.R
-import dev.practicejournal.theme.AppTheme
 import dev.practicejournal.components.vowName
+import dev.practicejournal.theme.AppTheme
 
-/** Shown over everything once a vow passes its end date: 延期 or 结束. Each end date asks once. */
+/**
+ * Shown over everything once a vow passes its end date: 延期 or 结束. Each end date asks once.
+ * While [blocked] (another sheet is open) it waits, and shows once that's closed.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VowExpiredPrompt(
-    viewModel: VowExpiredViewModel = viewModel(factory = VowExpiredViewModel.Factory),
-    sheet: VowSheetViewModel = viewModel(factory = VowSheetViewModel.Factory),
-) {
+fun VowExpiredPrompt(blocked: Boolean, viewModel: VowExpiredViewModel = viewModel(factory = VowExpiredViewModel.Factory)) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    VowSheet(sheet)
+    VowSheet(state.sheet, viewModel.sheet)
+    if (blocked || state.sheet != null) return
     val vow = state.vow ?: return
+    LaunchedEffect(vow.id) { viewModel.onShown(vow) }
     if (state.confirmClose) {
         CloseVowDialog(onConfirm = viewModel::onCloseConfirm, onDismiss = viewModel::onCloseCancel)
         return
@@ -54,13 +57,7 @@ fun VowExpiredPrompt(
                 TextButton(onClick = viewModel::onClose) {
                     Text(stringResource(R.string.vows_close_short), color = AppTheme.colors.warning)
                 }
-                Button(
-                    onClick = {
-                        viewModel.onDismiss()
-                        sheet.openExtend(vow)
-                    },
-                    shape = AppTheme.shapes.pill,
-                ) { Text(stringResource(R.string.vows_extend)) }
+                Button(onClick = viewModel::onExtend, shape = AppTheme.shapes.pill) { Text(stringResource(R.string.vows_extend)) }
             }
         }
     }

@@ -31,11 +31,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.key
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.practicejournal.R
 import dev.practicejournal.components.dateNumeric
 import dev.practicejournal.components.nameRes
@@ -50,46 +53,48 @@ import dev.practicejournal.theme.outlinedFieldColors
 import dev.practicejournal.theme.segmentedButtonColors
 import dev.practicejournal.components.vowName
 
-/** The vow sheet, while [viewModel] has it open: making a vow, changing one or extending one. */
+/** The vow sheet while [form] is open: making a vow, changing one or extending one. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VowSheet(viewModel: VowSheetViewModel) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val form = state.form ?: return
+fun VowSheet(form: VowForm?, sheet: VowSheetState) {
+    form ?: return
     val confirming = form.step == VowSheetStep.CONFIRM
     ModalBottomSheet(
-        onDismissRequest = viewModel::onDismiss,
+        onDismissRequest = sheet::onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = AppTheme.colors.surface,
         // On the confirm page Back returns to the form instead of closing the sheet.
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !confirming),
     ) {
-        BackHandler(enabled = confirming, onBack = viewModel::onBack)
+        BackHandler(enabled = confirming, onBack = sheet::onBack)
+        // Each page starts at its top.
+        val scroll = key(form.step) { rememberScrollState() }
         Column(
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(horizontal = AppTheme.spacing.screenEdge)
                 .padding(bottom = AppTheme.spacing.xl),
             verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.l),
         ) {
             if (confirming) {
-                VowConfirm(form, onBack = viewModel::onBack, onCommit = viewModel::onSave)
+                VowConfirm(form, onBack = sheet::onBack, onCommit = sheet::onSave)
             } else {
-                VowFormContent(form, viewModel)
+                VowFormContent(form, sheet)
             }
         }
     }
 }
 
 @Composable
-private fun VowFormContent(form: VowForm, viewModel: VowSheetViewModel) {
+private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
+    val editable = !form.saving
     val problems = form.shownProblems
     val creating = form.mode == VowSheetMode.CREATE
     val extending = form.mode == VowSheetMode.EXTEND
     Text(stringResource(form.mode.titleRes), style = AppTheme.type.titleDate, color = AppTheme.colors.textPrimary)
     if (extending) {
-        Caption(stringResource(R.string.vows_extend_current, LocalResources.current.vowName(form.type, form.name.trim().ifEmpty { null }, form.totalText.trim().toIntOrNull() ?: 0), dateNumeric(form.countFrom.minusDays(1))))
+        Caption(stringResource(R.string.vows_extend_current, LocalResources.current.vowName(form.type, form.name.trim().ifEmpty { null }, form.shownTotal ?: 0), dateNumeric(form.countFrom.minusDays(1))))
     }
 
     if (!extending) {
@@ -98,8 +103,8 @@ private fun VowFormContent(form: VowForm, viewModel: VowSheetViewModel) {
                 PracticeType.entries.forEach { type ->
                     FilterChip(
                         selected = form.type == type,
-                        onClick = { viewModel.onTypeChange(type) },
-                        enabled = creating,
+                        onClick = { sheet.onTypeChange(type) },
+                        enabled = creating && editable,
                         label = { Text(stringResource(type.nameRes)) },
                         shape = AppTheme.shapes.pill,
                     )
@@ -109,7 +114,8 @@ private fun VowFormContent(form: VowForm, viewModel: VowSheetViewModel) {
         val builtName = LocalResources.current.vowName(form.type, null, form.totalText.trim().toIntOrNull() ?: 0)
         OutlinedTextField(
             value = form.name,
-            onValueChange = viewModel::onNameChange,
+            onValueChange = sheet::onNameChange,
+            enabled = editable,
             label = { Text(stringResource(R.string.vows_field_name)) },
             placeholder = { Text(builtName) },
             singleLine = true,
@@ -123,7 +129,8 @@ private fun VowFormContent(form: VowForm, viewModel: VowSheetViewModel) {
         )
         OutlinedTextField(
             value = form.totalText,
-            onValueChange = viewModel::onTotalChange,
+            onValueChange = sheet::onTotalChange,
+            enabled = editable,
             label = { Text(stringResource(R.string.vows_field_total)) },
             suffix = { Text(stringResource(form.type.unitRes)) },
             singleLine = true,
@@ -139,12 +146,12 @@ private fun VowFormContent(form: VowForm, viewModel: VowSheetViewModel) {
             label = stringResource(R.string.vows_field_start),
             date = form.start,
             today = form.today,
-            enabled = creating,
-            onPick = viewModel::onStartChange,
+            enabled = creating && editable,
+            onPick = sheet::onStartChange,
         )
     }
 
-    DeadlineSection(form, problems, viewModel)
+    DeadlineSection(form, problems, sheet)
 
     if (!extending) {
         Section(stringResource(R.string.vows_field_check_in)) {
@@ -152,8 +159,8 @@ private fun VowFormContent(form: VowForm, viewModel: VowSheetViewModel) {
                 CheckIn.entries.forEach { checkIn ->
                     FilterChip(
                         selected = form.checkIn == checkIn,
-                        onClick = { viewModel.onCheckInChange(checkIn) },
-                        enabled = creating,
+                        onClick = { sheet.onCheckInChange(checkIn) },
+                        enabled = creating && editable,
                         label = { Text(stringResource(checkIn.everyRes)) },
                         shape = AppTheme.shapes.pill,
                     )
@@ -176,11 +183,11 @@ private fun VowFormContent(form: VowForm, viewModel: VowSheetViewModel) {
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         if (creating) {
-            Button(onClick = viewModel::onNext, enabled = form.canGoNext, shape = AppTheme.shapes.pill) {
+            Button(onClick = sheet::onNext, enabled = form.canGoNext, shape = AppTheme.shapes.pill) {
                 Text(stringResource(R.string.vows_next))
             }
         } else {
-            Button(onClick = viewModel::onSave, enabled = form.canSave, shape = AppTheme.shapes.pill) {
+            Button(onClick = sheet::onSave, enabled = form.canSave, shape = AppTheme.shapes.pill) {
                 Text(stringResource(R.string.common_save))
             }
         }
@@ -189,14 +196,16 @@ private fun VowFormContent(form: VowForm, viewModel: VowSheetViewModel) {
 
 /** 期限: a length of time or an end date, with the end date it comes to below. */
 @Composable
-private fun DeadlineSection(form: VowForm, problems: Set<VowProblem>, viewModel: VowSheetViewModel) {
+private fun DeadlineSection(form: VowForm, problems: Set<VowProblem>, sheet: VowSheetState) {
+    val editable = !form.saving
     Section(stringResource(R.string.vows_field_deadline)) {
         val choices = DeadlineChoice.entries
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             choices.forEachIndexed { i, choice ->
                 SegmentedButton(
                     selected = form.deadlineChoice == choice,
-                    onClick = { viewModel.onDeadlineChoice(choice) },
+                    onClick = { sheet.onDeadlineChoice(choice) },
+                    enabled = editable,
                     shape = SegmentedButtonDefaults.itemShape(i, choices.size),
                     colors = segmentedButtonColors(),
                     icon = {},
@@ -209,7 +218,9 @@ private fun DeadlineSection(form: VowForm, problems: Set<VowProblem>, viewModel:
             DeadlineChoice.DURATION -> Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.s)) {
                 OutlinedTextField(
                     value = form.durationText,
-                    onValueChange = viewModel::onDurationChange,
+                    onValueChange = sheet::onDurationChange,
+                    enabled = editable,
+                    label = { Text(stringResource(R.string.vows_field_duration)) },
                     singleLine = true,
                     isError = VowProblem.DURATION_INVALID in problems,
                     supportingText = problemText(VowProblem.DURATION_INVALID in problems) {
@@ -219,15 +230,15 @@ private fun DeadlineSection(form: VowForm, problems: Set<VowProblem>, viewModel:
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     modifier = Modifier.weight(1f),
                 )
-                UnitPicker(form.durationUnit, viewModel::onDurationUnitChange, Modifier.weight(1f))
+                UnitPicker(form.durationUnit, sheet::onDurationUnitChange, editable, Modifier.weight(1f))
             }
             DeadlineChoice.END_DATE -> {
                 DateRow(
                     label = stringResource(R.string.vows_deadline_end_date),
                     date = form.endDate,
                     today = form.today,
-                    enabled = true,
-                    onPick = viewModel::onEndDateChange,
+                    enabled = editable,
+                    onPick = sheet::onEndDateChange,
                 )
                 if (VowProblem.END_BEFORE_START in problems) {
                     // An extension counts from the day after the current end, so it names that end.
@@ -249,19 +260,27 @@ private fun DeadlineSection(form: VowForm, problems: Set<VowProblem>, viewModel:
 
 /** 天 / 周 / 月 / 年, picked from a menu. */
 @Composable
-private fun UnitPicker(unit: DurationUnit, onPick: (DurationUnit) -> Unit, modifier: Modifier = Modifier) {
+private fun UnitPicker(unit: DurationUnit, onPick: (DurationUnit) -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
+    val description = stringResource(R.string.vows_unit_picker)
     Box(modifier) {
         OutlinedTextField(
             value = stringResource(unit.labelRes),
             onValueChange = {},
             readOnly = true,
+            enabled = enabled,
+            label = { Text(stringResource(R.string.vows_unit_picker)) },
             singleLine = true,
             colors = outlinedFieldColors(),
             modifier = Modifier.fillMaxWidth(),
         )
         // A read-only field swallows taps, so a layer over it opens the menu.
-        Box(Modifier.matchParentSize().clickable { open = true })
+        Box(
+            Modifier
+                .matchParentSize()
+                .clickable(enabled = enabled, role = Role.DropdownList) { open = true }
+                .semantics { contentDescription = description },
+        )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DurationUnit.entries.forEach { option ->
                 DropdownMenuItem(

@@ -11,7 +11,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -27,6 +31,7 @@ import dev.practicejournal.calendar.CalendarScreen
 import dev.practicejournal.day.DayScreen
 import dev.practicejournal.goals.GoalsScreen
 import dev.practicejournal.settings.ReminderGuide
+import dev.practicejournal.settings.ReminderGuideViewModel
 import dev.practicejournal.settings.SettingsScreen
 import dev.practicejournal.theme.AppTheme
 import dev.practicejournal.vows.VowDetailScreen
@@ -47,6 +52,10 @@ fun AppNavigation(
     navController: NavHostController = rememberNavController(),
 ) {
     val leaveGuard = remember { LeaveGuard() }
+    // The 已到期 prompt waits while the reminder guide or a vow sheet is open, instead of stacking on it.
+    val guide: ReminderGuideViewModel = viewModel(factory = ReminderGuideViewModel.Factory)
+    val guideState by guide.state.collectAsStateWithLifecycle()
+    var vowSheetOpen by remember { mutableStateOf(false) }
     LaunchedEffect(openToday) {
         // Through the leave guard, so unsaved counts on another day ask 放弃修改？ first.
         openToday.collect { leaveGuard.leave { goToToday(navController) } }
@@ -80,18 +89,24 @@ fun AppNavigation(
             composable(Tab.Goals.route) { GoalsScreen() }
             navigation(startDestination = VOWS_LIST_ROUTE, route = Tab.Vows.route) {
                 composable(VOWS_LIST_ROUTE) {
-                    VowsScreen(onOpen = { id -> navController.navigate(vowRoute(id)) })
+                    VowsScreen(
+                        onOpen = { id -> navController.navigate(vowRoute(id)) },
+                        onSheetOpen = { vowSheetOpen = it },
+                    )
                 }
                 composable(VOW_ROUTE) {
-                    VowDetailScreen(onBack = { navController.popBackStack(VOWS_LIST_ROUTE, inclusive = false) })
+                    VowDetailScreen(
+                        onBack = { navController.popBackStack(VOWS_LIST_ROUTE, inclusive = false) },
+                        onSheetOpen = { vowSheetOpen = it },
+                    )
                 }
             }
             composable(Tab.Weekly.route) { WeeklyListScreen() }
             composable(Tab.Settings.route) { SettingsScreen() }
         }
     }
-    ReminderGuide()
-    VowExpiredPrompt()
+    ReminderGuide(guide)
+    VowExpiredPrompt(blocked = guideState.show || vowSheetOpen)
 }
 
 @Composable
