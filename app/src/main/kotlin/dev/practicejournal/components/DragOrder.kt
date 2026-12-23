@@ -1,12 +1,12 @@
-package dev.practicejournal.goals
+package dev.practicejournal.components
 
 import kotlin.math.abs
 
-/** The order of a card's goals during a drag, and how far the dragged one sits from its slot. */
+/** The order of a list during a drag, and how far the dragged item sits from its slot. */
 internal data class DragPosition(val order: List<Long>, val offset: Float)
 
 /**
- * Where [dragged] lands when it's [offset] px from its slot in [order] (spec §4.4). It swaps
+ * Where [dragged] lands when it's [offset] px from its slot in [order]. It swaps
  * with a neighbour once it's more than halfway over it, by [heights] in px, and keeps the rest
  * of the offset. Exactly halfway doesn't swap: otherwise it would swap back and forth forever.
  */

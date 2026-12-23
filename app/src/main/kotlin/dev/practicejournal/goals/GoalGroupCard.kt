@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.practicejournal.R
+import dev.practicejournal.components.dragTo
 import dev.practicejournal.components.nameRes
 import dev.practicejournal.components.unitRes
 import dev.practicejournal.core.goals.model.Goal

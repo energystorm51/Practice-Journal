@@ -1,4 +1,4 @@
-package dev.practicejournal.goals
+package dev.practicejournal.components
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

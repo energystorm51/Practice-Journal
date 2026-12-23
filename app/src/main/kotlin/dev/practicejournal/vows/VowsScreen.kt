@@ -1,6 +1,5 @@
 package dev.practicejournal.vows
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +28,7 @@ import dev.practicejournal.theme.AppTheme
 private val DashedOutline = 1.5.dp
 private val Dash = 6.dp
 
-/** 许愿: the active vows, each a card, then + 许愿. */
+/** 许愿: the active vows, each a card in the order set by dragging, then + 许愿, then 已结束. */
 @Composable
 fun VowsScreen(
     modifier: Modifier = Modifier,
@@ -38,27 +37,33 @@ fun VowsScreen(
     viewModel: VowsViewModel = viewModel(factory = VowsViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    VowsContent(state, onOpen = onOpen, onAdd = onAdd, modifier = modifier)
+    VowsContent(state, onOpen = onOpen, onAdd = onAdd, onReorder = viewModel::onReorder, modifier = modifier)
 }
 
 @Composable
-private fun VowsContent(state: VowsUiState, onOpen: (Long) -> Unit, onAdd: () -> Unit, modifier: Modifier = Modifier) {
+private fun VowsContent(
+    state: VowsUiState,
+    onOpen: (Long) -> Unit,
+    onAdd: () -> Unit,
+    onReorder: (List<Long>) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val spacing = AppTheme.spacing
     Column(
         modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(start = spacing.screenEdge, end = spacing.screenEdge, bottom = spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(spacing.m),
     ) {
         Text(
             stringResource(R.string.vows_title),
             style = AppTheme.type.displayMonth,
             color = AppTheme.colors.textPrimary,
-            modifier = Modifier.padding(top = spacing.l, bottom = spacing.l - spacing.m),
+            modifier = Modifier.padding(vertical = spacing.l),
         )
         if (state.loading) return@Column
-        state.active.forEach { vow -> VowCard(vow, onClick = { onOpen(vow.id) }) }
+        // Each card brings its own gap below it.
+        ActiveVows(state.active, onOpen = onOpen, onReorder = onReorder)
         if (state.isEmpty) {
             Text(
                 stringResource(R.string.vows_empty),
@@ -68,6 +73,9 @@ private fun VowsContent(state: VowsUiState, onOpen: (Long) -> Unit, onAdd: () ->
             )
         }
         AddVowButton(onAdd)
+        if (state.finished.isNotEmpty()) {
+            FinishedVows(state.finished, onOpen = onOpen, modifier = Modifier.padding(top = spacing.xl))
+        }
     }
 }
 

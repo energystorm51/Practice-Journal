@@ -26,4 +26,15 @@
     <string name="vows_period_progress">%1$s %2$d / %3$d %4$s</string>
     <!-- The current period asks for nothing: 本月无需. Period. -->
     <string name="vows_period_none">%1$s无需</string>
+
+    <!-- The drag handle on each active vow: its read-out, and the screen-reader actions. Vow name. -->
+    <string name="vows_drag_handle">拖动「%1$s」调整顺序</string>
+    <string name="vows_move_up">上移</string>
+    <string name="vows_move_down">下移</string>
+
+    <!-- The completed and closed vows, below + 许愿. -->
+    <string name="vows_finished">已结束</string>
+    <!-- A finished vow's chip: what was done against the total. Done, total. -->
+    <string name="vows_finished_completed">圆满 · %1$d / %2$d</string>
+    <string name="vows_finished_closed">已结束 · %1$d / %2$d</string>
 </resources>
