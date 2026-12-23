@@ -36,6 +36,7 @@ import dev.practicejournal.core.vows.rules.periodProgress
 import dev.practicejournal.core.vows.rules.vowProblems
 import dev.practicejournal.core.vows.rules.withTerms
 import java.time.LocalDate
+import kotlin.coroutines.CoroutineContext
 import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -52,9 +53,15 @@ class VowsRepository internal constructor(
     private val db: AppDatabase,
     private val today: Flow<LocalDate>,
     private val days: DaysRepository,
+    /** Where plans and amounts are worked out: off the main thread, or a test's own dispatcher. */
+    private val workContext: CoroutineContext = Dispatchers.Default,
 ) {
-    constructor(database: PracticeDatabase, today: Flow<LocalDate>, days: DaysRepository) :
-        this(database.room, today, days)
+    constructor(
+        database: PracticeDatabase,
+        today: Flow<LocalDate>,
+        days: DaysRepository,
+        workContext: CoroutineContext = Dispatchers.Default,
+    ) : this(database.room, today, days, workContext)
 
     private val vowDao = db.vowDao()
 
@@ -80,18 +87,18 @@ class VowsRepository internal constructor(
                 .sortedWith(compareByDescending<VowWork> { it.finishedOn(today) }.thenByDescending { it.vow.id })
                 .map { it.summary(today) },
         )
-    }.flowOn(Dispatchers.Default)
+    }.flowOn(workContext)
 
     /** One vow with its periods; null if there's no such vow. */
     fun detail(id: Long): Flow<VowDetail?> = combine(vows, today) { vows, today ->
         vows.singleOrNull { it.vow.id == id }?.detail(today)
-    }.flowOn(Dispatchers.Default)
+    }.flowOn(workContext)
 
     /** The vows to keep on [date], as they stood by the end of it. */
     fun day(date: LocalDate): Flow<VowDay> = combine(vows, days.day(date)) { vows, day ->
         val rows = vows.filter { it.isActiveOn(date) }.inOrder().map { it.row(date) }
         VowDay(rows, isEnhancedDay(day.status == DayStatus.LOTUS, rows))
-    }.flowOn(Dispatchers.Default)
+    }.flowOn(workContext)
 
     /** The days of [month] that were lotus days and kept every vow too. */
     fun enhancedDays(month: YearMonth): Flow<Set<LocalDate>> = combine(vows, days.month(month)) { vows, view ->
@@ -106,14 +113,14 @@ class VowsRepository internal constructor(
             val met = inMonth.filter { it.isActiveOn(date) }.map { metOn(amountsByVow.getValue(it), it.counts, date) }
             isEnhanced(lotus = true, met)
         }
-    }.flowOn(Dispatchers.Default)
+    }.flowOn(workContext)
 
     /** Expired vows not yet asked about for their current end date. Each end date asks once. */
     val toPrompt: Flow<List<VowSummary>> = combine(vows, today) { vows, today ->
         vows.filter { it.status(today) == VowStatus.EXPIRED && it.vow.expiryPromptedFor != it.end }
             .inOrder()
             .map { it.summary(today) }
-    }.flowOn(Dispatchers.Default)
+    }.flowOn(workContext)
 
     /** What stops a vow from being saved; empty when it can be. */
     fun problems(name: String, totalText: String, start: LocalDate, deadline: Deadline): Set<VowProblem> =
@@ -124,7 +131,7 @@ class VowsRepository internal constructor(
         if (vowProblems("", totalText, start, deadline).isNotEmpty()) return null
         val total = parseTotal(totalText)!!
         // A long daily vow has hundreds of periods to share the total across.
-        return withContext(Dispatchers.Default) { estimateOf(checkIn, start, deadline, total) }
+        return withContext(workContext) { estimateOf(checkIn, start, deadline, total) }
     }
 
     /** Makes a vow, last in the order. Returns its problems instead if it can't be saved. */
@@ -245,7 +252,7 @@ class VowsRepository internal constructor(
     suspend fun tick(date: LocalDate, id: Long) {
         val work = vows.first().singleOrNull { it.vow.id == id } ?: return
         if (!work.isEditableOn(date)) return
-        val ticked = withContext(Dispatchers.Default) {
+        val ticked = withContext(workContext) {
             val periodAmount = work.amountOn(date)
             val count = work.counts[date] ?: 0
             when (work.vow.checkIn) {
@@ -281,7 +288,7 @@ class VowsRepository internal constructor(
     private suspend fun changedTerms(work: VowWork, total: Int, end: LocalDate, anchor: Anchor): List<VowTermsEntity> {
         val vow = work.vow
         val today = today.first()
-        return withContext(Dispatchers.Default) {
+        return withContext(workContext) {
             withTerms(vow.terms, newTerms(vow, work.counts, today, total, end, anchor)).map { it.toEntity(vow.id) }
         }
     }
