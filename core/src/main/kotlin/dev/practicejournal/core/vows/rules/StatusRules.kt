@@ -24,15 +24,16 @@ internal fun completionDay(vow: VowFacts, counts: Map<LocalDate, Int>): LocalDat
 }
 
 /** A vow still shows as active on its completion day, and is completed from the next. */
-internal fun status(vow: VowFacts, counts: Map<LocalDate, Int>, today: LocalDate): VowStatus {
-    val completion = completionDay(vow, counts)
-    return when {
-        vow.closedDate != null && today >= vow.closedDate -> VowStatus.CLOSED
-        completion != null && today > completion -> VowStatus.COMPLETED
-        today < vow.startDate -> VowStatus.NOT_STARTED
-        today > plan(vow.checkIn, vow.terms).end -> VowStatus.EXPIRED
-        else -> VowStatus.ACTIVE
-    }
+internal fun status(vow: VowFacts, counts: Map<LocalDate, Int>, today: LocalDate): VowStatus =
+    status(vow, completionDay(vow, counts), plan(vow.checkIn, vow.terms).end, today)
+
+/** [status] from a [completion] day and plan end already worked out. */
+internal fun status(vow: VowFacts, completion: LocalDate?, planEnd: LocalDate, today: LocalDate): VowStatus = when {
+    vow.closedDate != null && today >= vow.closedDate -> VowStatus.CLOSED
+    completion != null && today > completion -> VowStatus.COMPLETED
+    today < vow.startDate -> VowStatus.NOT_STARTED
+    today > planEnd -> VowStatus.EXPIRED
+    else -> VowStatus.ACTIVE
 }
 
 /** Whether the vow is one to keep on [date]; [completion] is its [completionDay]. */

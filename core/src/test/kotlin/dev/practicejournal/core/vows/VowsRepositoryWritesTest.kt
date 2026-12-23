@@ -128,6 +128,33 @@ class VowsRepositoryWritesTest {
         )
     }
 
+    @Test fun `the summary carries the latest terms for the edit sheet`() = runTest {
+        val id = create("11-30", weeks(4), "40")
+        count(id, "12-08", 13)
+        vows.edit(id, "", "70", weeks(5))
+
+        val summary = summary(id)
+
+        assertEquals(40, summary.total)
+        assertEquals(70, summary.latestTotal)
+        assertEquals(LocalDate.parse("2027-01-03"), summary.latestEndDate)
+        assertEquals(Anchor.START, summary.anchor)
+    }
+
+    @Test fun `a change waiting for the next period survives a name-only edit with the latest values`() = runTest {
+        val id = create("11-30", weeks(4), "40")
+        count(id, "12-08", 13)
+        vows.edit(id, "", "70", weeks(4))
+        val before = termsOf(id)
+        val summary = summary(id)
+
+        vows.edit(id, "新", summary.latestTotal.toString(), Deadline.EndDate(summary.latestEndDate))
+
+        assertEquals("新", row(id).name)
+        assertEquals(before, termsOf(id))
+        assertEquals(listOf(10, 13, 29, 28), vows.detail(id).first()!!.periods.map { it.amount })
+    }
+
     @Test fun `a change waits for the next period once the current one is met`() = runTest {
         val id = create("11-30", weeks(4), "40")
         count(id, "12-08", 13)
@@ -195,8 +222,29 @@ class VowsRepositoryWritesTest {
 
         assertEquals(date("12-10"), row(idle).closedDate)
         assertEquals(date("12-11"), row(worked).closedDate)
-        assertEquals(VowStatus.CLOSED, summary(idle).status)
-        assertEquals(VowStatus.ACTIVE, summary(worked).status)
+        assertEquals(listOf(worked, idle), vows.list.first().finished.map { it.id })
+        assertEquals(listOf(VowStatus.CLOSED, VowStatus.CLOSED), vows.list.first().finished.map { it.status })
+        assertTrue(vows.list.first().active.isEmpty())
+        // The day screen still keeps it today, and today's count can still change.
+        assertEquals(listOf(worked), vows.day(date("12-10")).first().rows.map { it.id })
+        assertTrue(vows.setCount(date("12-10"), worked, "2"))
+    }
+
+    @Test fun `a vow closed today but keeping today can't be changed or reordered`() = runTest {
+        val kept = create("12-01", days(31), "31", CheckIn.DAY)
+        val other = create("12-01", days(31), "31", CheckIn.DAY)
+        count(kept, "12-10", 1)
+        vows.close(kept)
+
+        vows.edit(kept, "新", "62", days(31))
+        vows.extend(kept, days(10))
+        vows.close(kept)
+
+        assertNull(row(kept).name)
+        assertEquals(1, termsOf(kept).size)
+        assertEquals(date("12-11"), row(kept).closedDate)
+        assertFalse(vows.reorder(listOf(other, kept)))
+        assertTrue(vows.reorder(listOf(other)))
     }
 
     @Test fun `reordering takes exactly the active vows`() = runTest {
@@ -218,6 +266,10 @@ class VowsRepositoryWritesTest {
         val b = create("12-01", days(31), "31", CheckIn.DAY)
 
         assertTrue(vows.setCount(date("12-09"), a, " 5 "))
+        val large = create("12-01", days(31), "999999", CheckIn.DAY)
+        assertTrue(vows.setCount(date("12-08"), large, "150000"))
+        assertEquals(150_000, countOn(large, "12-08"))
+        assertFalse(vows.setCount(date("12-08"), large, "1000000"))
         assertFalse(vows.setCount(date("12-09"), a, "abc"))
         assertFalse(vows.setCount(date("12-11"), a, "1"))
         assertFalse(vows.setCount(date("12-09"), 99, "1"))
@@ -228,6 +280,36 @@ class VowsRepositoryWritesTest {
         assertNull(countOn(a, "12-10"))
         assertTrue(vows.setCounts(date("12-10"), mapOf(a to "1", b to "")))
         assertEquals(listOf(1, 0), listOf(countOn(a, "12-10"), countOn(b, "12-10")))
+    }
+
+    @Test fun `counts are refused on a day the vow isn't kept`() = runTest {
+        val later = create("12-05", days(31), "31", CheckIn.DAY)
+        val closed = create("12-01", days(31), "31", CheckIn.DAY)
+        db.vowDao().setClosedDate(closed, date("12-08"))
+        val completed = create("12-01", days(31), "2", CheckIn.DAY)
+        count(completed, "12-02", 2)
+
+        assertFalse(vows.setCount(date("12-04"), later, "1"))
+        assertFalse(vows.setCount(date("12-08"), closed, "1"))
+        assertFalse(vows.setCount(date("12-03"), completed, "1"))
+        assertFalse(vows.setCounts(date("12-07"), mapOf(later to "1", closed to "1", completed to "1")))
+        vows.tick(date("12-04"), later)
+        vows.tick(date("12-09"), closed)
+
+        assertNull(countOn(later, "12-04"))
+        assertNull(countOn(closed, "12-09"))
+        assertNull(countOn(later, "12-07"))
+        assertTrue(vows.setCount(date("12-07"), closed, "1"))
+        assertTrue(vows.setCount(date("12-02"), completed, "3"))
+    }
+
+    @Test fun `ticking a daily vow never lowers what's already there`() = runTest {
+        val id = create("12-10", days(10), "30", CheckIn.DAY)
+        count(id, "12-10", 5)
+
+        vows.tick(date("12-10"), id)
+
+        assertEquals(5, countOn(id, "12-10"))
     }
 
     @Test fun `ticking a daily vow sets the day's amount and unticking sets 0`() = runTest {

@@ -92,6 +92,13 @@ class StatusRulesTest {
         assertEquals(VowStatus.CLOSED, statusOn("2027-01-13", done, closed))
     }
 
+    @Test fun `status from a completion day and plan end already worked out`() {
+        val end = plan(vow.checkIn, vow.terms).end
+        listOf("2027-01-03", "2027-01-12", "2027-01-13", "2027-02-01").forEach { date ->
+            assertEquals(date, statusOn(date, done), status(vow, completionDay(vow, done), end, d(date)))
+        }
+    }
+
     @Test fun `closing keeps today if it has a count`() {
         assertEquals(d("2027-01-13"), closingDate(d("2027-01-12"), 1))
         assertEquals(d("2027-01-12"), closingDate(d("2027-01-12"), 0))

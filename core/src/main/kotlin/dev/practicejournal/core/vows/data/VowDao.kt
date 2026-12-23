@@ -72,9 +72,6 @@ internal abstract class VowDao {
     @Query("SELECT * FROM vow_count ORDER BY vowId, date")
     abstract fun counts(): Flow<List<VowCountEntity>>
 
-    @Query("SELECT * FROM vow_count WHERE date BETWEEN :from AND :to ORDER BY vowId, date")
-    abstract fun countsBetween(from: LocalDate, to: LocalDate): Flow<List<VowCountEntity>>
-
     @Query("SELECT count FROM vow_count WHERE vowId = :vowId AND date = :date")
     abstract suspend fun count(vowId: Long, date: LocalDate): Int?
 }

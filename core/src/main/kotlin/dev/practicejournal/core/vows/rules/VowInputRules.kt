@@ -11,6 +11,13 @@ import java.time.LocalDate
 /** A vow's total is a whole number from 1 to [MAX_TOTAL], or null. */
 internal fun parseTotal(text: String): Int? = parseWholeNumber(text, 1..MAX_TOTAL)
 
+/**
+ * What a vow's number box means: blank is 0, and a whole number up to [MAX_TOTAL] is itself.
+ * Its limit is the total's, not a goal's, because ticking can record a whole period's amount
+ * on one day. Anything else is null, so the box keeps its last good value.
+ */
+internal fun parseVowCount(text: String): Int? = if (text.isBlank()) 0 else parseWholeNumber(text, 0..MAX_TOTAL)
+
 /** What stops a vow from being saved. The name is optional, and trimmed first. */
 internal fun vowProblems(name: String, totalText: String, start: LocalDate, deadline: Deadline): Set<VowProblem> =
     buildSet {

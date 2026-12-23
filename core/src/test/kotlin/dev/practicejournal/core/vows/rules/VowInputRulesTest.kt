@@ -22,6 +22,14 @@ class VowInputRulesTest {
         listOf("", "0", "1000000", "abc", "-1", "+1", "1.5", "99999999999").forEach { assertNull(it, parseTotal(it)) }
     }
 
+    @Test fun `a vow's count is blank for 0 or a whole number up to the largest total`() {
+        assertEquals(0, parseVowCount(" "))
+        assertEquals(0, parseVowCount("0"))
+        assertEquals(150_000, parseVowCount("150000"))
+        assertEquals(999_999, parseVowCount(" 999999 "))
+        listOf("1000000", "abc", "-1", "1.5").forEach { assertNull(it, parseVowCount(it)) }
+    }
+
     @Test fun `the name is optional`() {
         assertEquals(emptySet<VowProblem>(), problems(name = ""))
         assertEquals(emptySet<VowProblem>(), problems(name = "  " + "愿".repeat(20) + "  "))

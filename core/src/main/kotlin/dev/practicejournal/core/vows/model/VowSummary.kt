@@ -16,6 +16,10 @@ data class VowSummary(
     val checkIn: CheckIn,
     val status: VowStatus,
     val current: CurrentPeriod?, // the period holding today; null before the start and once finished
+    // The latest terms, which a change waiting for the next period has already replaced: the edit sheet shows these.
+    val latestTotal: Int,
+    val latestEndDate: LocalDate,
+    val anchor: Anchor,
 )
 
 /** The check-in period holding today, both dates included. */
