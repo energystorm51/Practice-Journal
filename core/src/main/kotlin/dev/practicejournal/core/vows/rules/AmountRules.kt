@@ -14,6 +14,8 @@ internal data class PeriodAmount(val period: Period, val amount: Int)
  * Each is what was left when the period started, shared by weight with the periods planned
  * after it; the last planned period and every overdue one ask for all of it. [counts] are
  * this vow's counts by date.
+ *
+ * Closing a vow isn't taken into account: callers stop [through] at the last day they want.
  */
 internal fun amounts(vow: VowFacts, counts: Map<LocalDate, Int>, through: LocalDate): List<PeriodAmount> {
     // One plan for each version of the terms, not each period: a daily vow has hundreds.
@@ -21,16 +23,16 @@ internal fun amounts(vow: VowFacts, counts: Map<LocalDate, Int>, through: LocalD
     val dated = counts.entries.sortedBy { it.key }
     var counted = 0
     var done = 0L
-    return periodsThrough(vow.checkIn, plan(vow.checkIn, vow.terms), through).map { period ->
+    return periodsThrough(vow.checkIn, shares.last().plan, through).map { period ->
         while (counted < dated.size && dated[counted].key < period.start) done += dated[counted++].value
-        val version = vow.terms.indexOfLast { it.effectiveFrom <= period.start }
-        val left = maxOf(0L, vow.terms[version].total - done)
-        PeriodAmount(period, shares[version].of(period, left).toInt())
+        val termsIndex = vow.terms.indexOfLast { it.effectiveFrom <= period.start }
+        val left = maxOf(0L, vow.terms[termsIndex].total - done)
+        PeriodAmount(period, shares[termsIndex].of(period, left).toInt())
     }
 }
 
 /** How one version of the plan splits what's left. */
-private class Shares(private val plan: Plan) {
+private class Shares(val plan: Plan) {
 
     private val indexByStart = plan.periods.withIndex().associate { (index, period) -> period.start to index }
 

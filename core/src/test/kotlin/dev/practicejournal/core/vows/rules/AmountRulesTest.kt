@@ -47,6 +47,7 @@ class AmountRulesTest {
     @Test fun `keeping to each amount finishes a small total`() {
         val vow = vow(CheckIn.MONTH, terms("2026-12-21", 5, "2027-06-30", Anchor.END))
         val counts = mutableMapOf<LocalDate, Int>()
+        // Records exactly each period's amount on its first day.
         for (index in 0 until 7) {
             val next = amounts(vow, counts, d("2026-12-21"))[index]
             counts[next.period.start] = next.amount
@@ -99,5 +100,31 @@ class AmountRulesTest {
         )
         val counts = mapOf(d("2027-01-04") to 40)
         assertEquals(listOf(25, 20, 30, 60, 20, 30, 60), amountsOf(vow, counts))
+    }
+
+    @Test fun `of two changes in one period the later wins`() {
+        val vow = vow(
+            CheckIn.WEEK,
+            terms("2027-01-04", 100, "2027-01-31", Anchor.START),
+            terms("2027-01-11", 200, "2027-01-31", Anchor.START, periodsFrom = "2027-01-18"),
+            terms("2027-01-11", 300, "2027-01-31", Anchor.START, periodsFrom = "2027-01-18"),
+        )
+        val counts = mapOf(d("2027-01-04") to 25)
+        assertEquals(listOf(25, 92, 138, 275), amountsOf(vow, counts))
+    }
+
+    @Test fun `a vow counted back from its end date carries on in weeks after it`() {
+        // The first period is 5 days of a week.
+        val vow = vow(CheckIn.WEEK, terms("2027-01-06", 100, "2027-01-31", Anchor.END))
+        assertEquals(listOf(19, 33, 50, 100, 100), amountsOf(vow, through = "2027-02-01"))
+    }
+
+    @Test fun `a change can leave two part periods to split between`() {
+        val vow = vow(
+            CheckIn.WEEK,
+            terms("2027-01-06", 100, "2027-01-31", Anchor.END),
+            terms("2027-01-06", 100, "2027-02-03", Anchor.END, periodsFrom = "2027-01-11"),
+        )
+        assertEquals(listOf(17, 13, 33, 50, 100), amountsOf(vow, through = "2027-01-06"))
     }
 }

@@ -95,4 +95,22 @@ class ScheduleRulesTest {
             periodsThrough(CheckIn.MONTH, plan, d("2027-04-21")),
         )
     }
+
+    @Test fun `a vow needs terms`() {
+        assertThrows(IllegalArgumentException::class.java) { plan(CheckIn.MONTH, emptyList()) }
+    }
+
+    @Test fun `the first terms must cover at least a day`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            plan(CheckIn.MONTH, listOf(terms("2026-12-21", "2026-12-20", Anchor.END)))
+        }
+    }
+
+    @Test fun `later terms must begin the day after a period`() {
+        listOf("2027-01-15", "2027-05-10", "2026-12-01").forEach { periodsFrom ->
+            assertThrows(periodsFrom, IllegalArgumentException::class.java) {
+                plan(CheckIn.MONTH, listOf(first, terms(periodsFrom, "2027-07-31", Anchor.START)))
+            }
+        }
+    }
 }

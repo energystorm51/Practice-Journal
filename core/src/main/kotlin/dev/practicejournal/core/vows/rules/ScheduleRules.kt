@@ -13,6 +13,7 @@ internal data class Plan(val periods: List<Period>, val end: LocalDate)
  * or overlap and periods that have started keep their dates.
  */
 internal fun plan(checkIn: CheckIn, terms: List<VowTerms>): Plan {
+    require(terms.isNotEmpty()) { "a vow needs at least one version of its terms" }
     val planned = mutableListOf<Period>()
     for (version in terms) {
         planned.removeAll { it.start >= version.periodsFrom }
@@ -20,7 +21,12 @@ internal fun plan(checkIn: CheckIn, terms: List<VowTerms>): Plan {
         planned.lastOrNull()?.let { last ->
             planned += overduePeriods(checkIn, last.end).takeWhile { it.start < version.periodsFrom }
         }
+        val joins = planned.lastOrNull()?.end?.plusDays(1) ?: terms.first().periodsFrom
+        require(version.periodsFrom == joins) {
+            "periodsFrom ${version.periodsFrom} doesn't join the plan, which carries on from $joins"
+        }
         planned += periods(checkIn, version.anchor, version.periodsFrom, version.endDate)
+        require(planned.isNotEmpty()) { "end date ${version.endDate} is before the start ${version.periodsFrom}" }
     }
     // A deadline moved to before the current period's end still leaves that period whole.
     return Plan(planned, maxOf(terms.last().endDate, planned.last().end))
@@ -28,7 +34,7 @@ internal fun plan(checkIn: CheckIn, terms: List<VowTerms>): Plan {
 
 /** The period holding [date]: a planned one, or an overdue one once the plan has ended. */
 internal fun periodOn(checkIn: CheckIn, plan: Plan, date: LocalDate): Period {
-    require(date >= plan.periods.first().start) { "date $date is before the first period" }
+    require(date >= plan.periods.first().start) { "date $date is before the vow starts on ${plan.periods.first().start}" }
     return if (date > plan.end) overduePeriod(checkIn, plan.end, date) else plan.periods.first { date <= it.end }
 }
 
