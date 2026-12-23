@@ -24,7 +24,7 @@ import dev.practicejournal.core.vows.model.VowPeriodView
 import dev.practicejournal.theme.AppTheme
 
 /**
- * One period in a vow's 每期 list. The rows are separate list items that together look like one
+ * One period in a vow's 每期 card. The rows are separate list items that together look like one
  * card: the first has the card's top corners, the last its bottom ones.
  */
 @Composable
@@ -69,8 +69,9 @@ private fun PeriodValue(period: VowPeriodView) {
     Text(text, style = AppTheme.type.body, color = color)
 }
 
+/** The part of the 每期 card a row is: top corners for the [first], bottom ones for the [last]. */
 @Composable
-private fun cardPart(first: Boolean, last: Boolean): Shape {
+internal fun cardPart(first: Boolean, last: Boolean): Shape {
     val card = AppTheme.shapes.card
     if (card !is CornerBasedShape) return card
     return when {

@@ -1,6 +1,7 @@
 package dev.practicejournal.vows
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,11 +11,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.DividerDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,10 +25,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,22 +38,12 @@ import dev.practicejournal.R
 import dev.practicejournal.components.ReportSheetOpen
 import dev.practicejournal.components.dateNumeric
 import dev.practicejournal.components.unitRes
-import dev.practicejournal.core.vows.model.PeriodState
 import dev.practicejournal.core.vows.model.VowDetail
 import dev.practicejournal.core.vows.model.VowStatus
 import dev.practicejournal.core.vows.model.VowSummary
 import dev.practicejournal.theme.AppTheme
 import dev.practicejournal.theme.textButtonColors
-import kotlinx.coroutines.flow.first
 import dev.practicejournal.components.vowName
-
-private const val BAR_KEY = "bar"
-private const val TITLE_KEY = "title"
-private const val SUMMARY_KEY = "summary"
-private const val PERIODS_KEY = "periods"
-
-/** The list items above the periods, in order; each period's key is its start date. */
-private val HeaderKeys = listOf(BAR_KEY, TITLE_KEY, SUMMARY_KEY, PERIODS_KEY)
 
 /** A vow's page: what's been done, every period, and 修改 / 结束许愿 while it's still going. */
 @Composable
@@ -74,30 +63,12 @@ fun VowDetailScreen(
         return
     }
     val vow = detail.summary
-    val list = rememberLazyListState()
-    // A long vow opens at the period holding today, once.
-    var scrolled by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(detail) {
-        if (scrolled) return@LaunchedEffect
-        scrolled = true
-        val current = detail.periods.firstOrNull { it.state == PeriodState.CURRENT }?.start ?: return@LaunchedEffect
-        // Every item's key, in the order the list draws them, to find the current period's place.
-        val keys = HeaderKeys + detail.periods.map { it.start }
-        // Wait for the first layout, so what's on screen is known.
-        snapshotFlow { list.layoutInfo.totalItemsCount }.first { it > 0 }
-        if (list.layoutInfo.visibleItemsInfo.none { it.key == current }) {
-            // One row of the period before it stays in view above, for context.
-            list.scrollToItem((keys.indexOf(current) - 1).coerceAtLeast(0))
-        }
-    }
-
     LazyColumn(
         modifier.fillMaxSize(),
-        state = list,
         contentPadding = PaddingValues(start = AppTheme.spacing.screenEdge, end = AppTheme.spacing.screenEdge, bottom = AppTheme.spacing.xl),
     ) {
-        item(key = BAR_KEY) { TopBar(onBack = onBack, onEdit = if (state.finished) null else ({ sheet.openEdit(vow) })) }
-        item(key = TITLE_KEY) {
+        item { TopBar(onBack = onBack, onEdit = if (state.finished) null else ({ sheet.openEdit(vow) })) }
+        item {
             Text(
                 vowName(vow),
                 style = AppTheme.type.titleDate,
@@ -105,8 +76,8 @@ fun VowDetailScreen(
                 modifier = Modifier.padding(vertical = AppTheme.spacing.m),
             )
         }
-        item(key = SUMMARY_KEY) { SummaryCard(vow) }
-        item(key = PERIODS_KEY) {
+        item { SummaryCard(vow) }
+        item {
             Text(
                 stringResource(R.string.vows_periods),
                 style = AppTheme.type.label,
@@ -114,8 +85,15 @@ fun VowDetailScreen(
                 modifier = Modifier.padding(top = AppTheme.spacing.xl, bottom = AppTheme.spacing.s),
             )
         }
-        itemsIndexed(detail.periods, key = { _, period -> period.start }) { i, period ->
-            VowPeriodRow(period, vow.checkIn, first = i == 0, last = i == detail.periods.lastIndex)
+        val pages = state.periods
+        val footer = pages.count > 1
+        itemsIndexed(pages.shown, key = { _, period -> period.start }) { i, period ->
+            VowPeriodRow(period, vow.checkIn, first = i == 0, last = !footer && i == pages.shown.lastIndex)
+        }
+        if (footer) {
+            item {
+                PageFooter(pages, onPrevious = viewModel::onPreviousPage, onNext = viewModel::onNextPage)
+            }
         }
         if (!state.finished) {
             item {
@@ -133,6 +111,39 @@ fun VowDetailScreen(
 
     if (state.confirmClose) CloseVowDialog(onConfirm = viewModel::onCloseConfirm, onDismiss = viewModel::onCloseCancel)
     VowSheet(state.sheet, sheet)
+}
+
+/** The 每期 card's last row while it has more than one page: ‹ page / pages ›. */
+@Composable
+private fun PageFooter(pages: PeriodPages, onPrevious: () -> Unit, onNext: () -> Unit) {
+    val colors = AppTheme.colors
+    Column(Modifier.fillMaxWidth().clip(cardPart(first = false, last = true)).background(colors.surface)) {
+        HorizontalDivider(color = colors.border)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = AppTheme.spacing.s),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            PageArrow(R.drawable.ic_chevron_left, stringResource(R.string.vows_periods_prev), pages.hasPrevious, onPrevious)
+            Text(
+                stringResource(R.string.vows_periods_page, pages.page + 1, pages.count),
+                style = AppTheme.type.label,
+                color = colors.textSecondary,
+            )
+            PageArrow(R.drawable.ic_chevron_right, stringResource(R.string.vows_periods_next), pages.hasNext, onNext)
+        }
+    }
+}
+
+@Composable
+private fun PageArrow(icon: Int, description: String, enabled: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(AppTheme.spacing.minTouchTarget)) {
+        Icon(
+            painterResource(icon),
+            contentDescription = description,
+            tint = if (enabled) AppTheme.colors.textPrimary else AppTheme.colors.textSecondary,
+        )
+    }
 }
 
 /** "‹ 许愿" back to the list on the left; 修改 on the right while the vow can still change. */

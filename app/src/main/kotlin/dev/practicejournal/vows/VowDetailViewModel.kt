@@ -29,6 +29,8 @@ data class VowDetailUiState(
     val closed: Boolean = false,
     /** The edit sheet, while it's open. */
     val sheet: VowForm? = null,
+    /** The page of the 每期 card on show. */
+    val periods: PeriodPages = PeriodPages(page = 0, count = 1, shown = emptyList()),
 ) {
     /** A completed or closed vow's page is read-only. */
     val finished: Boolean
@@ -40,13 +42,36 @@ class VowDetailViewModel(private val id: Long, private val vows: VowsRepository,
     private val confirmClose = MutableStateFlow(false)
     private val closed = MutableStateFlow(false)
 
+    /** The 每期 page turned to, kept here so it survives rotation; null until one is turned to. */
+    private val chosenPage = MutableStateFlow<Int?>(null)
+
     /** 修改. */
     val sheet = VowSheetState(vows, today, viewModelScope)
 
     val state: StateFlow<VowDetailUiState> =
-        combine(vows.detail(id), confirmClose, closed, sheet.form) { detail, confirm, closed, form ->
-            VowDetailUiState(loading = false, detail = detail, confirmClose = confirm, closed = closed, sheet = form)
+        combine(combine(vows.detail(id), chosenPage, ::Pair), confirmClose, closed, sheet.form) {
+                (detail, page), confirm, closed, form ->
+            VowDetailUiState(
+                loading = false,
+                detail = detail,
+                confirmClose = confirm,
+                closed = closed,
+                sheet = form,
+                periods = PeriodPages.of(detail?.periods.orEmpty(), page),
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VowDetailUiState())
+
+    /** ‹ on the 每期 card. */
+    fun onPreviousPage() {
+        val periods = state.value.periods
+        if (periods.hasPrevious) chosenPage.value = periods.page - 1
+    }
+
+    /** › on the 每期 card. */
+    fun onNextPage() {
+        val periods = state.value.periods
+        if (periods.hasNext) chosenPage.value = periods.page + 1
+    }
 
     fun onClose() {
         confirmClose.value = true

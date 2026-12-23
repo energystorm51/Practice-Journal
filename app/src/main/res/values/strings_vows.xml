@@ -109,6 +109,9 @@
     <string name="vows_status_completed">圆满</string>
     <string name="vows_status_closed">已结束</string>
     <string name="vows_periods">每期</string>
+    <string name="vows_periods_prev">上一页</string>
+    <string name="vows_periods_next">下一页</string>
+    <string name="vows_periods_page">%1$d / %2$d</string>
     <!-- A period's dates: 12-21 – 12-27. Start, end. -->
     <string name="vows_period_range">%1$s – %2$s</string>
     <!-- The period holding today: 12-21 – 12-27 · 本周. Dates, period. -->
