@@ -282,25 +282,39 @@ class VowsRepositoryWritesTest {
         assertEquals(listOf(1, 0), listOf(countOn(a, "12-10"), countOn(b, "12-10")))
     }
 
-    @Test fun `counts are refused on a day the vow isn't kept`() = runTest {
+    @Test fun `counts are refused before the start and from the closed date`() = runTest {
         val later = create("12-05", days(31), "31", CheckIn.DAY)
         val closed = create("12-01", days(31), "31", CheckIn.DAY)
         db.vowDao().setClosedDate(closed, date("12-08"))
-        val completed = create("12-01", days(31), "2", CheckIn.DAY)
-        count(completed, "12-02", 2)
 
         assertFalse(vows.setCount(date("12-04"), later, "1"))
         assertFalse(vows.setCount(date("12-08"), closed, "1"))
-        assertFalse(vows.setCount(date("12-03"), completed, "1"))
-        assertFalse(vows.setCounts(date("12-07"), mapOf(later to "1", closed to "1", completed to "1")))
+        assertFalse(vows.setCounts(date("12-08"), mapOf(later to "1", closed to "1")))
         vows.tick(date("12-04"), later)
         vows.tick(date("12-09"), closed)
 
         assertNull(countOn(later, "12-04"))
         assertNull(countOn(closed, "12-09"))
-        assertNull(countOn(later, "12-07"))
+        assertNull(countOn(later, "12-08"))
         assertTrue(vows.setCount(date("12-07"), closed, "1"))
-        assertTrue(vows.setCount(date("12-02"), completed, "3"))
+    }
+
+    @Test fun `every day of a completed vow stays editable, so moving its completion can be undone`() = runTest {
+        val id = create("12-01", days(31), "4", CheckIn.DAY)
+        count(id, "12-05", 2)
+        count(id, "12-07", 2)
+
+        // Raising an earlier day completes it on 12-02; later days can still be changed back.
+        assertTrue(vows.setCount(date("12-02"), id, "4"))
+        assertTrue(vows.setCount(date("12-07"), id, "0"))
+        assertTrue(vows.setCounts(date("12-09"), mapOf(id to "1")))
+        vows.untick(date("12-05"), id)
+        vows.tick(date("12-06"), id)
+
+        assertEquals(listOf(4, 0, 0, 1), listOf("12-02", "12-05", "12-07", "12-09").map { countOn(id, it) })
+        assertEquals("ticked, with nothing left to ask", 0, countOn(id, "12-06"))
+        assertTrue(vows.setCount(date("12-02"), id, "0"))
+        assertEquals(VowStatus.ACTIVE, summary(id).status)
     }
 
     @Test fun `ticking a daily vow never lowers what's already there`() = runTest {

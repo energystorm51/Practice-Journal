@@ -199,7 +199,7 @@ class VowsRepository internal constructor(
 
     /**
      * Saves what was typed for a vow on [date]. Blank means 0. False, and nothing saved, if it
-     * isn't a count, the day is after today or the vow isn't one to keep that day.
+     * isn't a count, or the day is after today, before the vow's start or from its closed date.
      */
     suspend fun setCount(date: LocalDate, id: Long, text: String): Boolean {
         val count = parseVowCount(text) ?: return false
@@ -218,7 +218,7 @@ class VowsRepository internal constructor(
      */
     suspend fun tick(date: LocalDate, id: Long) {
         val work = vows.first().singleOrNull { it.vow.id == id } ?: return
-        if (!work.isActiveOn(date)) return
+        if (!work.isEditableOn(date)) return
         val ticked = withContext(Dispatchers.Default) {
             val periodAmount = work.amountOn(date)
             val count = work.counts[date] ?: 0
@@ -256,11 +256,11 @@ class VowsRepository internal constructor(
         }
     }
 
-    /** Saves counts for [date]: none unless it's not after today and every vow is one to keep that day. */
+    /** Saves counts for [date]: none unless it's not after today and every vow can be edited that day. */
     private suspend fun save(date: LocalDate, counts: Map<Long, Int>): Boolean {
         if (date > today.first()) return false
-        val keptThatDay = vows.first().filter { it.isActiveOn(date) }.map { it.vow.id }.toSet()
-        if (!keptThatDay.containsAll(counts.keys)) return false
+        val editable = vows.first().filter { it.isEditableOn(date) }.map { it.vow.id }.toSet()
+        if (!editable.containsAll(counts.keys)) return false
         vowDao.upsertCounts(counts.map { (id, count) -> VowCountEntity(id, date, count) })
         return true
     }

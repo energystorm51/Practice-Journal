@@ -47,6 +47,13 @@ internal class VowWork(val vow: VowFacts, val counts: Map<LocalDate, Int>) {
 
     fun isActiveOn(date: LocalDate): Boolean = isActiveOn(vow, completion, date)
 
+    /**
+     * Whether counts on [date] can be changed: from the start until it's closed. Completion
+     * doesn't end it, so the edit that moved the completion day can always be undone.
+     */
+    fun isEditableOn(date: LocalDate): Boolean =
+        date >= vow.startDate && (vow.closedDate == null || date < vow.closedDate)
+
     /** The period holding [date] and what it asks for; [date] must be on or after the start. */
     fun amountOn(date: LocalDate): PeriodAmount = amountOn(amounts(vow, counts, date), date)
 
