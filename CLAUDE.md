@@ -57,11 +57,11 @@ app/…/
 
 ## Design system rules (no hardcoded colours)
 
-- **The theme is 暖金 · 金莲**, defined in spec §4.7. Change the spec first, then `theme/`.
+- **The theme is 暖金 · 金莲**, defined in `theme/`. The code is the record of the palette and its role tokens.
 - **Two colour layers.** Primitives (`cream/50`, `gold/500` and so on) live only in `theme/Palette.kt` and are `private`. Everything else uses **role tokens**, which are named by job (`background`, `accentText`, `lotusPetal`), through `AppTheme.colors` or `MaterialTheme.colorScheme`.
 - **No hex values, `Color(0x…)` or primitives outside `theme/`.** The same applies to type and shapes: use `AppTheme` text styles and shape tokens, not raw `sp` or `dp` corner values.
 - **Never use gold for text.** Gold-coloured text uses `accentText`, and text on a gold fill uses `onAccent`. Material colours some text with `primary` (gold), so `TextButton` and `OutlinedTextField` take `textButtonColors()` and `outlinedFieldColors()` from `theme/`.
-- **A new role token** is added to the spec's §4.7 table in the same change, with both its light and dark values.
+- **A new role token** gets a KDoc in `theme/` saying what it's for, and both its light and dark values in the same change.
 
 ## Translation rules (no hardcoded UI text)
 
