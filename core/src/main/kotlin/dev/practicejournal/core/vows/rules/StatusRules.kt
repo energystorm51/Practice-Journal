@@ -42,5 +42,11 @@ internal fun isActiveOn(vow: VowFacts, completion: LocalDate?, date: LocalDate):
         (vow.closedDate == null || date < vow.closedDate) &&
         (completion == null || date <= completion)
 
+/** Whether [isActiveOn] holds on any day from [from] to [through], both included. */
+internal fun isActiveDuring(vow: VowFacts, completion: LocalDate?, from: LocalDate, through: LocalDate): Boolean =
+    vow.startDate <= through &&
+        (vow.closedDate == null || vow.closedDate > from) &&
+        (completion == null || completion >= from)
+
 /** The closed date for a vow closed [today]: like a deleted goal, it keeps today if there's work on it. */
 internal fun closingDate(today: LocalDate, todaysCount: Int): LocalDate = deletionDate(today, todaysCount)

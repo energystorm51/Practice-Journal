@@ -97,11 +97,13 @@ class VowsRepository internal constructor(
     fun enhancedDays(month: YearMonth): Flow<Set<LocalDate>> = combine(vows, days.month(month)) { vows, view ->
         val lotusDays = view.days.filter { it.status == DayStatus.LOTUS }.map { it.date }
         if (lotusDays.isEmpty() || vows.isEmpty()) return@combine emptySet()
+        val from = lotusDays.min()
         val through = lotusDays.max()
-        // Each vow's amounts once for the whole month, not once a day.
-        val amountsByVow = vows.associateWith { amounts(it.vow, it.counts, through) }
+        // Only vows active somewhere in those days are worked out, each one's amounts once for the whole month.
+        val inMonth = vows.filter { it.isActiveDuring(from, through) }
+        val amountsByVow = inMonth.associateWith { amounts(it.vow, it.counts, through) }
         lotusDays.filterTo(mutableSetOf()) { date ->
-            val met = vows.filter { it.isActiveOn(date) }.map { metOn(amountsByVow.getValue(it), it.counts, date) }
+            val met = inMonth.filter { it.isActiveOn(date) }.map { metOn(amountsByVow.getValue(it), it.counts, date) }
             isEnhanced(lotus = true, met)
         }
     }.flowOn(Dispatchers.Default)

@@ -14,6 +14,7 @@ import dev.practicejournal.core.vows.rules.VowFacts
 import dev.practicejournal.core.vows.rules.VowTerms
 import dev.practicejournal.core.vows.rules.amounts
 import dev.practicejournal.core.vows.rules.completionDay
+import dev.practicejournal.core.vows.rules.isActiveDuring
 import dev.practicejournal.core.vows.rules.isActiveOn
 import dev.practicejournal.core.vows.rules.isMet
 import dev.practicejournal.core.vows.rules.periodProgress
@@ -46,6 +47,10 @@ internal class VowWork(val vow: VowFacts, val counts: Map<LocalDate, Int>) {
     fun isOnList(today: LocalDate): Boolean = status(today) in LISTED
 
     fun isActiveOn(date: LocalDate): Boolean = isActiveOn(vow, completion, date)
+
+    /** Whether it's active on any day from [from] to [through]. Before its start, it's false without working anything out. */
+    fun isActiveDuring(from: LocalDate, through: LocalDate): Boolean =
+        vow.startDate <= through && isActiveDuring(vow, completion, from, through)
 
     /**
      * Whether counts on [date] can be changed: from the start until it's closed. Completion

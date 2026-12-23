@@ -118,4 +118,14 @@ class StatusRulesTest {
         assertTrue(isActiveOn(closed, null, d("2027-01-12")))
         assertFalse(isActiveOn(closed, null, d("2027-01-13")))
     }
+
+    @Test fun `a vow is active somewhere in a span when its own days reach into it`() {
+        val closed = vow(terms("2027-01-04", 100), closedDate = "2027-01-20")
+        assertFalse("ends before", isActiveDuring(closed, null, d("2027-01-20"), d("2027-01-31")))
+        assertTrue("closes inside", isActiveDuring(closed, null, d("2027-01-19"), d("2027-01-31")))
+        assertFalse("starts after", isActiveDuring(vow, null, d("2026-12-01"), d("2027-01-03")))
+        assertTrue("starts on the last day", isActiveDuring(vow, null, d("2026-12-01"), d("2027-01-04")))
+        assertFalse("completed before", isActiveDuring(vow, d("2027-01-12"), d("2027-01-13"), d("2027-01-31")))
+        assertTrue("completed inside", isActiveDuring(vow, d("2027-01-12"), d("2027-01-12"), d("2027-01-31")))
+    }
 }
