@@ -69,6 +69,8 @@
     <string name="vows_problem_total_invalid">请输入 %1$d 到 %2$d 之间的整数</string>
     <string name="vows_problem_duration_invalid">请输入 %1$d 到 %2$d 之间的整数</string>
     <string name="vows_problem_end_before_start">截止日期不能早于开始日期</string>
+    <!-- Extending: the new end date has to come after the current one. Current end date. -->
+    <string name="vows_problem_extend_end">截止日期须晚于 %1$s</string>
     <string name="vows_next">下一步</string>
     <string name="vows_back">返回</string>
 

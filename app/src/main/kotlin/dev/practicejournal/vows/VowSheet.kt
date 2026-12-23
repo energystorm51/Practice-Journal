@@ -230,8 +230,13 @@ private fun DeadlineSection(form: VowForm, problems: Set<VowProblem>, viewModel:
                     onPick = viewModel::onEndDateChange,
                 )
                 if (VowProblem.END_BEFORE_START in problems) {
+                    // An extension counts from the day after the current end, so it names that end.
                     Text(
-                        stringResource(R.string.vows_problem_end_before_start),
+                        if (form.mode == VowSheetMode.EXTEND) {
+                            stringResource(R.string.vows_problem_extend_end, dateNumeric(form.countFrom.minusDays(1)))
+                        } else {
+                            stringResource(R.string.vows_problem_end_before_start)
+                        },
                         style = AppTheme.type.label,
                         color = AppTheme.colors.warning,
                     )
