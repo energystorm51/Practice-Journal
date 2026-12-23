@@ -1,17 +1,27 @@
 package dev.practicejournal.core.vows
 
+import androidx.room.withTransaction
 import dev.practicejournal.core.database.AppDatabase
 import dev.practicejournal.core.database.PracticeDatabase
 import dev.practicejournal.core.days.DaysRepository
 import dev.practicejournal.core.days.model.DayStatus
+import dev.practicejournal.core.days.rules.parseTyped
+import dev.practicejournal.core.goals.model.PracticeType
+import dev.practicejournal.core.goals.rules.reorderedPlaces
+import dev.practicejournal.core.vows.data.VowCountEntity
 import dev.practicejournal.core.vows.data.VowEntity
 import dev.practicejournal.core.vows.data.VowTermsEntity
+import dev.practicejournal.core.vows.model.Anchor
+import dev.practicejournal.core.vows.model.CheckIn
 import dev.practicejournal.core.vows.model.CurrentPeriod
+import dev.practicejournal.core.vows.model.Deadline
 import dev.practicejournal.core.vows.model.PeriodState
 import dev.practicejournal.core.vows.model.VowDay
 import dev.practicejournal.core.vows.model.VowDetail
+import dev.practicejournal.core.vows.model.VowEstimate
 import dev.practicejournal.core.vows.model.VowList
 import dev.practicejournal.core.vows.model.VowPeriodView
+import dev.practicejournal.core.vows.model.VowProblem
 import dev.practicejournal.core.vows.model.VowRow
 import dev.practicejournal.core.vows.model.VowStatus
 import dev.practicejournal.core.vows.model.VowSummary
@@ -19,24 +29,35 @@ import dev.practicejournal.core.vows.rules.PeriodAmount
 import dev.practicejournal.core.vows.rules.VowFacts
 import dev.practicejournal.core.vows.rules.VowTerms
 import dev.practicejournal.core.vows.rules.amounts
+import dev.practicejournal.core.vows.rules.anchorOf
+import dev.practicejournal.core.vows.rules.closingDate
 import dev.practicejournal.core.vows.rules.completionDay
+import dev.practicejournal.core.vows.rules.endDateOf
+import dev.practicejournal.core.vows.rules.estimate as estimateOf
 import dev.practicejournal.core.vows.rules.isActiveOn
 import dev.practicejournal.core.vows.rules.isEnhanced
 import dev.practicejournal.core.vows.rules.isMet
+import dev.practicejournal.core.vows.rules.newTerms
+import dev.practicejournal.core.vows.rules.parseTotal
 import dev.practicejournal.core.vows.rules.periodProgress
 import dev.practicejournal.core.vows.rules.plan
 import dev.practicejournal.core.vows.rules.plannedAmounts
 import dev.practicejournal.core.vows.rules.status
+import dev.practicejournal.core.vows.rules.vowProblems
+import dev.practicejournal.core.vows.rules.withTerms
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /**
- * The vows: the list, each vow's periods and the vows kept on each day. Every read is a Flow,
- * worked out afresh from the stored terms and counts.
+ * The vows: the list, each vow's periods and the vows kept on each day, and the changes made to
+ * them. Every read is a Flow, worked out afresh from the stored terms and counts.
  */
 class VowsRepository internal constructor(
     private val db: AppDatabase,
@@ -104,6 +125,152 @@ class VowsRepository internal constructor(
             .map { it.summary() }
     }
 
+    /** What stops a vow from being saved; empty when it can be. */
+    fun problems(name: String, totalText: String, start: LocalDate, deadline: Deadline): Set<VowProblem> =
+        vowProblems(name, totalText, start, deadline)
+
+    /** What a new vow would ask for, or null while what's typed can't be saved. */
+    suspend fun estimate(checkIn: CheckIn, start: LocalDate, deadline: Deadline, totalText: String): VowEstimate? {
+        if (vowProblems("", totalText, start, deadline).isNotEmpty()) return null
+        val total = parseTotal(totalText)!!
+        // A long daily vow has hundreds of periods to share the total across.
+        return withContext(Dispatchers.Default) { estimateOf(checkIn, start, deadline, total) }
+    }
+
+    /** Makes a vow, last in the order. Returns its problems instead if it can't be saved. */
+    suspend fun create(
+        type: PracticeType,
+        name: String,
+        totalText: String,
+        start: LocalDate,
+        deadline: Deadline,
+        checkIn: CheckIn,
+    ): Set<VowProblem> {
+        val problems = vowProblems(name, totalText, start, deadline)
+        if (problems.isNotEmpty()) return problems
+        vowDao.insertVowWithTerms(
+            VowEntity(type = type, name = name.cleanName(), startDate = start, checkIn = checkIn, sortOrder = 0),
+            VowTermsEntity(0, start, start, parseTotal(totalText)!!, endDateOf(start, deadline), anchorOf(deadline)),
+        )
+        return problems
+    }
+
+    /**
+     * Saves the edit sheet. The name changes in place; a new total or end date applies from the
+     * current period, or from the next if that one is met, and past periods keep their amounts.
+     * A duration counts from the vow's start. A completed or closed vow is left as it is.
+     */
+    suspend fun edit(id: Long, name: String, totalText: String, deadline: Deadline): Set<VowProblem> {
+        val worked = workedNow(id) ?: return emptySet()
+        val problems = vowProblems(name, totalText, worked.vow.startDate, deadline)
+        if (problems.isNotEmpty() || worked.status in FINISHED_STATUSES) return problems
+        val total = parseTotal(totalText)!!
+        val end = endDateOf(worked.vow.startDate, deadline)
+        val latest = worked.vow.terms.last()
+        val terms = if (total != latest.total || end != latest.endDate) {
+            changedTerms(worked, total, end, anchorOf(deadline))
+        } else {
+            null
+        }
+        db.withTransaction {
+            vowDao.setName(id, name.cleanName())
+            terms?.let { vowDao.replaceTerms(id, it) }
+        }
+        return problems
+    }
+
+    /**
+     * Moves the end date out, keeping the total. A duration counts from the day after the current
+     * end date; an end date must come after it. A completed or closed vow is left as it is.
+     */
+    suspend fun extend(id: Long, deadline: Deadline): Set<VowProblem> {
+        val worked = workedNow(id) ?: return emptySet()
+        val from = worked.end.plusDays(1)
+        val total = worked.vow.terms.last().total
+        val problems = vowProblems("", total.toString(), from, deadline)
+        if (problems.isNotEmpty() || worked.status in FINISHED_STATUSES) return problems
+        vowDao.replaceTerms(id, changedTerms(worked, total, endDateOf(from, deadline), anchorOf(deadline)))
+        return problems
+    }
+
+    /** Closes a vow. Like a deleted goal, it keeps today if today has a count. */
+    suspend fun close(id: Long) {
+        val worked = workedNow(id) ?: return
+        if (worked.status in FINISHED_STATUSES) return
+        val today = today.first()
+        vowDao.setClosedDate(id, closingDate(today, vowDao.count(id, today) ?: 0))
+    }
+
+    /** Puts the active vows in [orderedIds] order. False, and nothing changed, unless it's exactly them. */
+    suspend fun reorder(orderedIds: List<Long>): Boolean {
+        val places = worked.first()
+            .filter { it.status in ACTIVE_STATUSES }
+            .associate { it.vow.id to it.vow.sortOrder }
+        val reordered = reorderedPlaces(places, orderedIds) ?: return false
+        vowDao.setSortOrders(reordered)
+        return true
+    }
+
+    /**
+     * Saves what was typed for a vow on [date]. Blank means 0. False, and nothing saved, if it
+     * isn't a count or the day is after today.
+     */
+    suspend fun setCount(date: LocalDate, id: Long, text: String): Boolean {
+        val count = parseTyped(text) ?: return false
+        return save(date, mapOf(id to count))
+    }
+
+    /** Saves several vows' typed counts for [date] in one go: all or none, as [setCount]. */
+    suspend fun setCounts(date: LocalDate, texts: Map<Long, String>): Boolean {
+        val counts = texts.mapValues { (_, text) -> parseTyped(text) ?: return false }
+        return save(date, counts)
+    }
+
+    /**
+     * Ticks a vow on [date]. A daily vow's count becomes the day's amount; a weekly or monthly
+     * one gets what its period still needs added to that day's count.
+     */
+    suspend fun tick(date: LocalDate, id: Long) {
+        val (vow, counts) = stored.first().singleOrNull { it.vow.id == id } ?: return
+        if (date < vow.startDate) return
+        val periodAmount = amountOn(amounts(vow, counts, date), date)
+        val count = counts[date] ?: 0
+        val ticked = when (vow.checkIn) {
+            CheckIn.DAY -> periodAmount.amount
+            CheckIn.WEEK, CheckIn.MONTH ->
+                count + maxOf(0, periodAmount.amount - periodProgress(periodAmount.period, counts, date))
+        }
+        save(date, mapOf(id to ticked))
+    }
+
+    /** Unticks a vow on [date]: that day's count goes back to 0. */
+    suspend fun untick(date: LocalDate, id: Long) {
+        save(date, mapOf(id to 0))
+    }
+
+    /** Remembers that the user was asked about the vow's current end date. */
+    suspend fun markPrompted(id: Long) {
+        val worked = workedNow(id) ?: return
+        vowDao.setExpiryPromptedFor(id, worked.end)
+    }
+
+    private suspend fun workedNow(id: Long): Worked? = worked.first().singleOrNull { it.vow.id == id }
+
+    /** The vow's terms with a change made today, as rows to store in place of the old ones. */
+    private suspend fun changedTerms(worked: Worked, total: Int, end: LocalDate, anchor: Anchor): List<VowTermsEntity> {
+        val vow = worked.vow
+        val new = newTerms(vow, worked.counts, today.first(), total, end, anchor)
+        return withTerms(vow.terms, new).map { it.toEntity(vow.id) }
+    }
+
+    private suspend fun save(date: LocalDate, counts: Map<Long, Int>): Boolean {
+        if (date > today.first()) return false
+        val known = vowDao.vows().first().map { it.id }.toSet()
+        if (!known.containsAll(counts.keys)) return false
+        vowDao.upsertCounts(counts.map { (id, count) -> VowCountEntity(id, date, count) })
+        return true
+    }
+
     private fun rowsOn(vows: List<Stored>, date: LocalDate): List<VowRow> = vows
         .filter { isActiveOn(it.vow, completionDay(it.vow, it.counts), date) }
         .sortedWith(compareBy({ it.vow.sortOrder }, { it.vow.id }))
@@ -127,6 +294,7 @@ class VowsRepository internal constructor(
 
     private companion object {
         val ACTIVE_STATUSES = setOf(VowStatus.NOT_STARTED, VowStatus.ACTIVE, VowStatus.EXPIRED)
+        val FINISHED_STATUSES = setOf(VowStatus.COMPLETED, VowStatus.CLOSED)
     }
 }
 
@@ -229,6 +397,9 @@ private fun doneThrough(counts: Map<LocalDate, Int>, date: LocalDate): Int =
 /** The total in force on [date]; the first one before the vow starts. */
 private fun totalOn(terms: List<VowTerms>, date: LocalDate): Int =
     (terms.lastOrNull { it.effectiveFrom <= date } ?: terms.first()).total
+
+/** An optional name: trimmed, and null when blank. */
+private fun String.cleanName(): String? = trim().ifEmpty { null }
 
 private fun VowEntity.toFacts(terms: List<VowTerms>) =
     VowFacts(id, type, name, startDate, checkIn, sortOrder, closedDate, expiryPromptedFor, terms)

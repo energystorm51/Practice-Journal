@@ -1,0 +1,266 @@
+package dev.practicejournal.core.vows
+
+import dev.practicejournal.core.days.DaysRepository
+import dev.practicejournal.core.goals.model.PracticeType.DUREN
+import dev.practicejournal.core.goals.model.PracticeType.NIANJING
+import dev.practicejournal.core.testing.date
+import dev.practicejournal.core.testing.fixedToday
+import dev.practicejournal.core.testing.inMemoryDatabase
+import dev.practicejournal.core.vows.data.VowCountEntity
+import dev.practicejournal.core.vows.data.VowTermsEntity
+import dev.practicejournal.core.vows.model.Anchor
+import dev.practicejournal.core.vows.model.CheckIn
+import dev.practicejournal.core.vows.model.Deadline
+import dev.practicejournal.core.vows.model.DurationUnit
+import dev.practicejournal.core.vows.model.PeriodState.CURRENT
+import dev.practicejournal.core.vows.model.PeriodState.PAST
+import dev.practicejournal.core.vows.model.PeriodState.PLANNED
+import dev.practicejournal.core.vows.model.VowEstimate
+import dev.practicejournal.core.vows.model.VowProblem
+import dev.practicejournal.core.vows.model.VowStatus
+import java.time.LocalDate
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** Today is Thursday 2026-12-10. */
+@RunWith(RobolectricTestRunner::class)
+class VowsRepositoryWritesTest {
+
+    private val db = inMemoryDatabase()
+    private val vows = VowsRepository(db, fixedToday(), DaysRepository(db, fixedToday()))
+
+    @After fun close() = db.close()
+
+    private fun weeks(n: Int) = Deadline.Duration(n, DurationUnit.WEEK)
+    private fun months(n: Int) = Deadline.Duration(n, DurationUnit.MONTH)
+    private fun days(n: Int) = Deadline.Duration(n, DurationUnit.DAY)
+
+    private suspend fun create(
+        start: String,
+        deadline: Deadline,
+        total: String,
+        checkIn: CheckIn = CheckIn.WEEK,
+        name: String = "",
+    ): Long {
+        assertEquals(emptySet<VowProblem>(), vows.create(NIANJING, name, total, date(start), deadline, checkIn))
+        return db.vowDao().vows().first().maxOf { it.id }
+    }
+
+    private suspend fun row(id: Long) = db.vowDao().vows().first().single { it.id == id }
+    private suspend fun termsOf(id: Long) = db.vowDao().terms().first().filter { it.vowId == id }
+    private suspend fun countOn(id: Long, day: String) = db.vowDao().count(id, date(day))
+    private suspend fun count(id: Long, day: String, count: Int) =
+        db.vowDao().upsertCount(VowCountEntity(id, date(day), count))
+    private suspend fun summary(id: Long) = vows.list.first().let { it.active + it.finished }.single { it.id == id }
+
+    @Test fun `creating a vow stores it with one version of its terms, last in the order`() = runTest {
+        val first = create("12-07", weeks(4), "40", name = " 四周 ")
+        assertEquals(
+            emptySet<VowProblem>(),
+            vows.create(DUREN, "  ", "12", date("12-01"), Deadline.EndDate(LocalDate.parse("2027-11-30")), CheckIn.MONTH),
+        )
+        val second = db.vowDao().vows().first().maxOf { it.id }
+
+        assertEquals("四周", row(first).name)
+        assertNull(row(second).name)
+        assertEquals(DUREN, row(second).type)
+        assertTrue(row(second).sortOrder > row(first).sortOrder)
+        assertEquals(listOf(VowTermsEntity(first, date("12-07"), date("12-07"), 40, LocalDate.parse("2027-01-03"), Anchor.START)), termsOf(first))
+        assertEquals(Anchor.END, termsOf(second).single().anchor)
+        assertEquals(listOf(first, second), vows.list.first().active.map { it.id })
+    }
+
+    @Test fun `a vow with problems isn't created`() = runTest {
+        assertEquals(
+            setOf(VowProblem.TOTAL_INVALID, VowProblem.END_BEFORE_START),
+            vows.create(NIANJING, "", "0", date("12-10"), Deadline.EndDate(date("12-09")), CheckIn.DAY),
+        )
+        assertEquals(setOf(VowProblem.NAME_TOO_LONG), vows.problems("一".repeat(21), "5", date("12-10"), days(1)))
+        assertTrue(db.vowDao().vows().first().isEmpty())
+    }
+
+    @Test fun `the estimate is null until what's typed can be saved`() = runTest {
+        assertNull(vows.estimate(CheckIn.WEEK, date("12-07"), weeks(4), ""))
+        assertNull(vows.estimate(CheckIn.WEEK, date("12-07"), weeks(0), "40"))
+        assertEquals(
+            VowEstimate(LocalDate.parse("2027-01-03"), averageHundredths = 1000, planned = 10, periodCount = 4),
+            vows.estimate(CheckIn.WEEK, date("12-07"), weeks(4), "40"),
+        )
+    }
+
+    @Test fun `editing only the name changes it in place`() = runTest {
+        val id = create("11-30", weeks(4), "40", name = "旧")
+
+        assertEquals(emptySet<VowProblem>(), vows.edit(id, " 新 ", "40", weeks(4)))
+        assertEquals("新", row(id).name)
+        vows.edit(id, "", "40", weeks(4))
+        assertNull(row(id).name)
+        assertEquals(1, termsOf(id).size)
+    }
+
+    @Test fun `a new total applies from the current period and past periods keep their amounts`() = runTest {
+        val id = create("11-30", weeks(4), "40")
+        count(id, "12-01", 4)
+
+        vows.edit(id, "", "52", weeks(4))
+
+        var detail = vows.detail(id).first()!!
+        assertEquals(listOf(PAST, CURRENT, PLANNED, PLANNED), detail.periods.map { it.state })
+        assertEquals(listOf(10, 16, 16, 16), detail.periods.map { it.amount })
+        assertEquals(52, detail.summary.total)
+
+        // A second change in the same period takes the first one's place.
+        vows.edit(id, "", "64", weeks(4))
+
+        detail = vows.detail(id).first()!!
+        assertEquals(listOf(10, 20, 20, 20), detail.periods.map { it.amount })
+        assertEquals(
+            listOf(Triple(date("11-30"), date("11-30"), 40), Triple(date("12-07"), date("12-14"), 64)),
+            termsOf(id).map { Triple(it.effectiveFrom, it.periodsFrom, it.total) },
+        )
+    }
+
+    @Test fun `a change waits for the next period once the current one is met`() = runTest {
+        val id = create("11-30", weeks(4), "40")
+        count(id, "12-08", 13)
+
+        vows.edit(id, "", "70", weeks(4))
+
+        assertEquals(listOf(10, 13, 29, 28), vows.detail(id).first()!!.periods.map { it.amount })
+        assertEquals(40, summary(id).total)
+    }
+
+    @Test fun `editing the deadline counts a duration from the start`() = runTest {
+        val id = create("11-30", weeks(4), "40")
+
+        vows.edit(id, "", "40", weeks(6))
+
+        assertEquals(LocalDate.parse("2027-01-10"), summary(id).endDate)
+        assertEquals(setOf(VowProblem.END_BEFORE_START), vows.edit(id, "", "40", Deadline.EndDate(date("11-29"))))
+    }
+
+    @Test fun `a closed vow can't be edited or extended`() = runTest {
+        val id = create("12-01", days(31), "31", CheckIn.DAY)
+        vows.close(id)
+
+        vows.edit(id, "新", "62", days(31))
+        vows.extend(id, days(10))
+
+        assertNull(row(id).name)
+        assertEquals(1, termsOf(id).size)
+        assertEquals(31, termsOf(id).single().total)
+    }
+
+    @Test fun `extending an expired vow counts on from its old end and keeps the total`() = runTest {
+        val id = create("11-01", months(1), "100", CheckIn.MONTH)
+        count(id, "11-05", 40)
+        assertEquals(VowStatus.EXPIRED, summary(id).status)
+
+        assertEquals(emptySet<VowProblem>(), vows.extend(id, months(1)))
+
+        val extended = summary(id)
+        assertEquals(VowStatus.ACTIVE, extended.status)
+        assertEquals(date("12-31"), extended.endDate)
+        assertEquals(100, extended.total)
+        assertEquals(60, extended.current!!.amount)
+        assertEquals(40, vows.detail(id).first()!!.periods.first().progress)
+    }
+
+    @Test fun `an extension to an end date must come after the old end`() = runTest {
+        val id = create("12-07", weeks(4), "40")
+
+        assertEquals(setOf(VowProblem.END_BEFORE_START), vows.extend(id, Deadline.EndDate(LocalDate.parse("2027-01-03"))))
+        assertEquals(LocalDate.parse("2027-01-03"), summary(id).endDate)
+
+        assertEquals(emptySet<VowProblem>(), vows.extend(id, Deadline.EndDate(LocalDate.parse("2027-01-17"))))
+        assertEquals(LocalDate.parse("2027-01-17"), summary(id).endDate)
+        assertEquals(40, termsOf(id).last().total)
+    }
+
+    @Test fun `closing keeps today when today has a count`() = runTest {
+        val idle = create("12-01", days(31), "31", CheckIn.DAY)
+        val worked = create("12-01", days(31), "31", CheckIn.DAY)
+        count(worked, "12-10", 1)
+
+        vows.close(idle)
+        vows.close(worked)
+
+        assertEquals(date("12-10"), row(idle).closedDate)
+        assertEquals(date("12-11"), row(worked).closedDate)
+        assertEquals(VowStatus.CLOSED, summary(idle).status)
+        assertEquals(VowStatus.ACTIVE, summary(worked).status)
+    }
+
+    @Test fun `reordering takes exactly the active vows`() = runTest {
+        val a = create("12-01", days(31), "31", CheckIn.DAY)
+        val b = create("12-01", days(31), "31", CheckIn.DAY)
+        val closed = create("12-01", days(31), "31", CheckIn.DAY)
+        vows.close(closed)
+
+        assertFalse(vows.reorder(listOf(b, a, closed)))
+        assertFalse(vows.reorder(listOf(b)))
+        assertEquals(listOf(a, b), vows.list.first().active.map { it.id })
+
+        assertTrue(vows.reorder(listOf(b, a)))
+        assertEquals(listOf(b, a), vows.list.first().active.map { it.id })
+    }
+
+    @Test fun `typed counts are saved up to today, all or none`() = runTest {
+        val a = create("12-01", days(31), "31", CheckIn.DAY)
+        val b = create("12-01", days(31), "31", CheckIn.DAY)
+
+        assertTrue(vows.setCount(date("12-09"), a, " 5 "))
+        assertFalse(vows.setCount(date("12-09"), a, "abc"))
+        assertFalse(vows.setCount(date("12-11"), a, "1"))
+        assertFalse(vows.setCount(date("12-09"), 99, "1"))
+        assertEquals(5, countOn(a, "12-09"))
+        assertNull(countOn(a, "12-11"))
+
+        assertFalse(vows.setCounts(date("12-10"), mapOf(a to "1", b to "x")))
+        assertNull(countOn(a, "12-10"))
+        assertTrue(vows.setCounts(date("12-10"), mapOf(a to "1", b to "")))
+        assertEquals(listOf(1, 0), listOf(countOn(a, "12-10"), countOn(b, "12-10")))
+    }
+
+    @Test fun `ticking a daily vow sets the day's amount and unticking sets 0`() = runTest {
+        val id = create("12-10", days(10), "30", CheckIn.DAY)
+        count(id, "12-10", 1)
+
+        vows.tick(date("12-10"), id)
+        assertEquals(3, countOn(id, "12-10"))
+        assertTrue(vows.day(date("12-10")).first().rows.single().met)
+
+        vows.untick(date("12-10"), id)
+        assertEquals(0, countOn(id, "12-10"))
+    }
+
+    @Test fun `ticking a monthly vow adds what the month still needs`() = runTest {
+        val id = create("12-01", months(2), "60", CheckIn.MONTH)
+        count(id, "12-03", 10)
+
+        vows.tick(date("12-10"), id)
+        assertEquals(20, countOn(id, "12-10"))
+        assertTrue(vows.day(date("12-10")).first().rows.single().met)
+
+        vows.tick(date("12-10"), id)
+        assertEquals(20, countOn(id, "12-10"))
+    }
+
+    @Test fun `marking an expired vow as asked takes it off the prompt until its end date moves`() = runTest {
+        val id = create("11-01", months(1), "100", CheckIn.MONTH)
+        assertEquals(listOf(id), vows.toPrompt.first().map { it.id })
+
+        vows.markPrompted(id)
+
+        assertEquals(date("11-30"), row(id).expiryPromptedFor)
+        assertTrue(vows.toPrompt.first().isEmpty())
+    }
+}

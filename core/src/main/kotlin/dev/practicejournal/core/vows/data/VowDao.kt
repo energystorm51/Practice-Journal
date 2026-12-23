@@ -66,7 +66,7 @@ internal abstract class VowDao {
     @Query("SELECT * FROM vow ORDER BY id")
     abstract fun vows(): Flow<List<VowEntity>>
 
-    @Query("SELECT * FROM vow_terms ORDER BY vowId, effectiveFrom")
+    @Query("SELECT * FROM vow_terms ORDER BY vowId, periodsFrom")
     abstract fun terms(): Flow<List<VowTermsEntity>>
 
     @Query("SELECT * FROM vow_count ORDER BY vowId, date")

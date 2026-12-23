@@ -55,7 +55,7 @@ internal val MIGRATION_3_4 = object : Migration(3, 4) {
         connection.execSQL(
             "CREATE TABLE IF NOT EXISTS `vow_terms` (`vowId` INTEGER NOT NULL, `effectiveFrom` TEXT NOT NULL, " +
                 "`periodsFrom` TEXT NOT NULL, `total` INTEGER NOT NULL, `endDate` TEXT NOT NULL, `anchor` TEXT NOT NULL, " +
-                "PRIMARY KEY(`vowId`, `effectiveFrom`), FOREIGN KEY(`vowId`) REFERENCES `vow`(`id`) " +
+                "PRIMARY KEY(`vowId`, `periodsFrom`), FOREIGN KEY(`vowId`) REFERENCES `vow`(`id`) " +
                 "ON UPDATE NO ACTION ON DELETE NO ACTION )",
         )
         connection.execSQL(

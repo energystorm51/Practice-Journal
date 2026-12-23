@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 4,
-    "identityHash": "e88b979893b28726b4a126a603b72081",
+    "identityHash": "18fa10833b7edfc793656d76a54e8a1e",
     "entities": [
       {
         "tableName": "goal",
@@ -357,7 +357,7 @@
       },
       {
         "tableName": "vow_terms",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`vowId` INTEGER NOT NULL, `effectiveFrom` TEXT NOT NULL, `periodsFrom` TEXT NOT NULL, `total` INTEGER NOT NULL, `endDate` TEXT NOT NULL, `anchor` TEXT NOT NULL, PRIMARY KEY(`vowId`, `effectiveFrom`), FOREIGN KEY(`vowId`) REFERENCES `vow`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`vowId` INTEGER NOT NULL, `effectiveFrom` TEXT NOT NULL, `periodsFrom` TEXT NOT NULL, `total` INTEGER NOT NULL, `endDate` TEXT NOT NULL, `anchor` TEXT NOT NULL, PRIMARY KEY(`vowId`, `periodsFrom`), FOREIGN KEY(`vowId`) REFERENCES `vow`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "vowId",
@@ -400,7 +400,7 @@
           "autoGenerate": false,
           "columnNames": [
             "vowId",
-            "effectiveFrom"
+            "periodsFrom"
           ]
         },
         "foreignKeys": [
@@ -464,7 +464,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e88b979893b28726b4a126a603b72081')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '18fa10833b7edfc793656d76a54e8a1e')"
     ]
   }
 }
