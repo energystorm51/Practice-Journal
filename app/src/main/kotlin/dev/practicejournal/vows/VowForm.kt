@@ -1,0 +1,81 @@
+package dev.practicejournal.vows
+
+import dev.practicejournal.core.goals.model.PracticeType
+import dev.practicejournal.core.vows.model.CheckIn
+import dev.practicejournal.core.vows.model.Deadline
+import dev.practicejournal.core.vows.model.DurationUnit
+import dev.practicejournal.core.vows.model.VowEstimate
+import dev.practicejournal.core.vows.model.VowProblem
+import java.time.LocalDate
+
+/** What the vow sheet is for: a new vow, changing one, or moving its end date out. */
+enum class VowSheetMode { CREATE, EDIT, EXTEND }
+
+/** How the deadline is typed: a length of time, or a date. */
+enum class DeadlineChoice { DURATION, END_DATE }
+
+/** A new vow is checked on a second page before it's made. */
+enum class VowSheetStep { FORM, CONFIRM }
+
+/** What an estimate is worked out from; a new one is needed whenever this changes. */
+data class EstimateInput(val checkIn: CheckIn, val from: LocalDate, val deadline: Deadline, val totalText: String)
+
+/** The vow sheet as typed so far. */
+data class VowForm(
+    val mode: VowSheetMode,
+    val vowId: Long?,
+    val today: LocalDate,
+    val type: PracticeType,
+    val name: String,
+    val totalText: String,
+    val start: LocalDate,
+    val deadlineChoice: DeadlineChoice,
+    val durationText: String,
+    val durationUnit: DurationUnit,
+    val endDate: LocalDate,
+    val checkIn: CheckIn,
+    /** The day a duration counts from: the start, or for an extension the day after the old end. */
+    val countFrom: LocalDate,
+    val problems: Set<VowProblem> = emptySet(),
+    val estimate: VowEstimate? = null,
+    val estimatedFor: EstimateInput? = null,
+    val step: VowSheetStep = VowSheetStep.FORM,
+    val saving: Boolean = false,
+) {
+    val deadline: Deadline
+        get() = when (deadlineChoice) {
+            DeadlineChoice.DURATION -> Deadline.Duration(durationText.trim().toIntOrNull() ?: 0, durationUnit)
+            DeadlineChoice.END_DATE -> Deadline.EndDate(endDate)
+        }
+
+    val estimateInput: EstimateInput get() = EstimateInput(checkIn, countFrom, deadline, totalText)
+
+    /** Problems worth showing: a box nobody has typed in yet isn't marked wrong. */
+    val shownProblems: Set<VowProblem>
+        get() = problems.filterTo(mutableSetOf()) {
+            when (it) {
+                VowProblem.TOTAL_INVALID -> totalText.isNotBlank()
+                VowProblem.DURATION_INVALID -> durationText.isNotBlank()
+                else -> true
+            }
+        }
+
+    /** The estimate, while what's typed is valid; it may trail the typing by a moment. */
+    val shownEstimate: VowEstimate? get() = estimate.takeIf { problems.isEmpty() }
+
+    val canSave: Boolean get() = problems.isEmpty() && !saving
+
+    /** 下一步 waits for the estimate of exactly what's typed, so the next page matches it. */
+    val canGoNext: Boolean get() = canSave && estimate != null && estimatedFor == estimateInput
+}
+
+/** An average kept in hundredths, written with up to two decimals: 274 → 2.74, 250 → 2.5, 300 → 3. */
+fun formatHundredths(hundredths: Long): String {
+    val whole = hundredths / 100
+    val fraction = hundredths % 100
+    return when {
+        fraction == 0L -> "$whole"
+        fraction % 10 == 0L -> "$whole.${fraction / 10}"
+        else -> "$whole.${fraction.toString().padStart(2, '0')}"
+    }
+}

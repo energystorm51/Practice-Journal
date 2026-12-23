@@ -2,6 +2,8 @@ package dev.practicejournal.theme
 
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePickerColors
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SegmentedButtonColors
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -35,4 +37,17 @@ fun segmentedButtonColors(): SegmentedButtonColors = SegmentedButtonDefaults.col
     inactiveContainerColor = AppTheme.colors.surface,
     inactiveContentColor = AppTheme.colors.textPrimary,
     inactiveBorderColor = AppTheme.colors.border,
+)
+
+/** For DatePicker: today's date and the current year are marked in gold-coloured text, so they use accentText. */
+@Composable
+fun datePickerColors(): DatePickerColors = DatePickerDefaults.colors(
+    containerColor = AppTheme.colors.surface,
+    todayContentColor = AppTheme.colors.accentText,
+    todayDateBorderColor = AppTheme.colors.accent,
+    currentYearContentColor = AppTheme.colors.accentText,
+    selectedDayContainerColor = AppTheme.colors.accent,
+    selectedDayContentColor = AppTheme.colors.onAccent,
+    selectedYearContainerColor = AppTheme.colors.accent,
+    selectedYearContentColor = AppTheme.colors.onAccent,
 )

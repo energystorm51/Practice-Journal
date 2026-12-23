@@ -33,11 +33,12 @@ private val Dash = 6.dp
 fun VowsScreen(
     modifier: Modifier = Modifier,
     onOpen: (Long) -> Unit = {},
-    onAdd: () -> Unit = {},
     viewModel: VowsViewModel = viewModel(factory = VowsViewModel.Factory),
+    sheet: VowSheetViewModel = viewModel(factory = VowSheetViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    VowsContent(state, onOpen = onOpen, onAdd = onAdd, onReorder = viewModel::onReorder, modifier = modifier)
+    VowsContent(state, onOpen = onOpen, onAdd = sheet::openCreate, onReorder = viewModel::onReorder, modifier = modifier)
+    VowSheet(sheet)
 }
 
 @Composable

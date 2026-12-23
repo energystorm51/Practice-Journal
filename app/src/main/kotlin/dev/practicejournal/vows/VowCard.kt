@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import dev.practicejournal.R
 import dev.practicejournal.components.dateNumeric
@@ -54,7 +53,7 @@ internal fun VowCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     vowName(vow),
-                    style = AppTheme.type.body.copy(fontWeight = FontWeight.SemiBold),
+                    style = AppTheme.type.body,
                     color = AppTheme.colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

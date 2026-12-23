@@ -37,4 +37,56 @@
     <!-- A finished vow's chip: what was done against the total. Done, total. -->
     <string name="vows_finished_completed">圆满 · %1$d / %2$d</string>
     <string name="vows_finished_closed">已结束 · %1$d / %2$d</string>
+
+    <!-- The vow sheet's titles: making, changing and extending a vow. -->
+    <string name="vows_sheet_create_title">许愿</string>
+    <string name="vows_sheet_edit_title">修改许愿</string>
+    <string name="vows_sheet_extend_title">延期</string>
+    <string name="vows_field_type">类型</string>
+    <string name="vows_field_name">名称</string>
+    <string name="vows_field_total">总数</string>
+    <string name="vows_field_start">开始</string>
+    <string name="vows_field_deadline">期限</string>
+    <string name="vows_field_check_in">检查周期</string>
+    <!-- After a date that is today: 2026-12-23（今天）. -->
+    <string name="vows_today_suffix">（今天）</string>
+    <string name="vows_deadline_duration">时长</string>
+    <string name="vows_deadline_end_date">截止日期</string>
+    <string name="vows_unit_day">天</string>
+    <string name="vows_unit_week">周</string>
+    <string name="vows_unit_month">月</string>
+    <string name="vows_unit_year">年</string>
+    <!-- The end date a deadline comes to. Date. -->
+    <string name="vows_until">至 %1$s</string>
+    <string name="vows_check_in_day">每天</string>
+    <string name="vows_check_in_week">每周</string>
+    <string name="vows_check_in_month">每月</string>
+    <!-- The average per check-in: 每天平均 2.74 篇. Check-in, average, unit. -->
+    <string name="vows_average">%1$s平均 %2$s %3$s</string>
+    <!-- Max characters. -->
+    <string name="vows_problem_name_too_long">名称最多 %1$d 个字</string>
+    <!-- Lowest, highest. -->
+    <string name="vows_problem_total_invalid">请输入 %1$d 到 %2$d 之间的整数</string>
+    <string name="vows_problem_duration_invalid">请输入 %1$d 到 %2$d 之间的整数</string>
+    <string name="vows_problem_end_before_start">截止日期不能早于开始日期</string>
+    <string name="vows_next">下一步</string>
+    <string name="vows_back">返回</string>
+
+    <!-- The confirm page before a new vow is made. -->
+    <string name="vows_confirm_title">确认许愿</string>
+    <!-- What each check-in asks for: 每天 3 篇. Check-in, amount, unit. -->
+    <string name="vows_confirm_planned">%1$s %2$d %3$s</string>
+    <!-- 平均每天 2.74 篇 · 共 365 天. Check-in, average, unit, how many days or periods. -->
+    <string name="vows_confirm_average">平均%1$s %2$s %3$s · %4$s</string>
+    <plurals name="vows_count_days">
+        <item quantity="other">共 %1$d 天</item>
+    </plurals>
+    <plurals name="vows_count_periods">
+        <item quantity="other">共 %1$d 期</item>
+    </plurals>
+    <!-- An amount and its unit: 1000 篇. -->
+    <string name="vows_amount_with_unit">%1$d %2$s</string>
+    <string name="vows_confirm_end">截止</string>
+    <string name="vows_confirm_note">每期的数量会随进度调整：落后时增加，超前时减少。</string>
+    <string name="vows_commit">许愿</string>
 </resources>
