@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.practicejournal.R
+import dev.practicejournal.core.vows.model.VowSummary
 import dev.practicejournal.theme.AppTheme
 
 private val DashedOutline = 1.5.dp
@@ -37,7 +38,16 @@ fun VowsScreen(
     sheet: VowSheetViewModel = viewModel(factory = VowSheetViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    VowsContent(state, onOpen = onOpen, onAdd = sheet::openCreate, onReorder = viewModel::onReorder, modifier = modifier)
+    VowsContent(
+        state,
+        onOpen = onOpen,
+        onAdd = sheet::openCreate,
+        onReorder = viewModel::onReorder,
+        onExtend = sheet::openExtend,
+        onClose = viewModel::onClose,
+        modifier = modifier,
+    )
+    if (state.confirmClose != null) CloseVowDialog(onConfirm = viewModel::onCloseConfirm, onDismiss = viewModel::onCloseCancel)
     VowSheet(sheet)
 }
 
@@ -47,6 +57,8 @@ private fun VowsContent(
     onOpen: (Long) -> Unit,
     onAdd: () -> Unit,
     onReorder: (List<Long>) -> Unit,
+    onExtend: (VowSummary) -> Unit,
+    onClose: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = AppTheme.spacing
@@ -64,7 +76,7 @@ private fun VowsContent(
         )
         if (state.loading) return@Column
         // Each card brings its own gap below it.
-        ActiveVows(state.active, onOpen = onOpen, onReorder = onReorder)
+        ActiveVows(state.active, onOpen = onOpen, onReorder = onReorder, onExtend = onExtend, onClose = onClose)
         if (state.isEmpty) {
             Text(
                 stringResource(R.string.vows_empty),

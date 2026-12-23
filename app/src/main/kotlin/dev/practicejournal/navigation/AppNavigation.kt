@@ -30,6 +30,7 @@ import dev.practicejournal.settings.ReminderGuide
 import dev.practicejournal.settings.SettingsScreen
 import dev.practicejournal.theme.AppTheme
 import dev.practicejournal.vows.VowDetailScreen
+import dev.practicejournal.vows.VowExpiredPrompt
 import dev.practicejournal.vows.VowsScreen
 import dev.practicejournal.weekly.WeeklyListScreen
 import java.time.LocalDate
@@ -90,6 +91,7 @@ fun AppNavigation(
         }
     }
     ReminderGuide()
+    VowExpiredPrompt()
 }
 
 @Composable

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,15 +30,19 @@ import dev.practicejournal.components.unitRes
 import dev.practicejournal.core.vows.model.VowStatus
 import dev.practicejournal.core.vows.model.VowSummary
 import dev.practicejournal.theme.AppTheme
+import dev.practicejournal.theme.textButtonColors
 
 /**
  * An active vow in 许愿: its name and end date, a bar of everything done against the total, and
- * the current period's progress. [trailing] sits at the end of the top row.
+ * the current period's progress. Once past its end date the period gives way to 延期 and 结束.
+ * [trailing] sits at the end of the top row.
  */
 @Composable
 internal fun VowCard(
     vow: VowSummary,
     onClick: () -> Unit,
+    onExtend: () -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
@@ -62,7 +68,7 @@ internal fun VowCard(
                 trailing()
             }
             ProgressBar(fraction = if (vow.total > 0) vow.done.toFloat() / vow.total else 0f)
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.s)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.s), verticalAlignment = Alignment.CenterVertically) {
                 val unit = stringResource(vow.type.unitRes)
                 Text(
                     stringResource(R.string.vows_total_progress, vow.done, vow.total, unit),
@@ -70,7 +76,9 @@ internal fun VowCard(
                     color = AppTheme.colors.textSecondary,
                     modifier = Modifier.weight(1f),
                 )
-                vow.current?.let { current ->
+                if (vow.status == VowStatus.EXPIRED) {
+                    ExpiredActions(onExtend, onClose)
+                } else vow.current?.let { current ->
                     val period = stringResource(vow.checkIn.periodRes)
                     Text(
                         if (current.amount == 0) {
@@ -83,6 +91,20 @@ internal fun VowCard(
                     )
                 }
             }
+        }
+    }
+}
+
+/** 延期 and 结束, small, in place of the period's progress. */
+@Composable
+private fun ExpiredActions(onExtend: () -> Unit, onClose: () -> Unit) {
+    val padding = PaddingValues(horizontal = AppTheme.spacing.s)
+    Row {
+        TextButton(onClick = onExtend, colors = textButtonColors(), contentPadding = padding) {
+            Text(stringResource(R.string.vows_extend), style = AppTheme.type.label)
+        }
+        TextButton(onClick = onClose, contentPadding = padding) {
+            Text(stringResource(R.string.vows_close_short), style = AppTheme.type.label, color = AppTheme.colors.warning)
         }
     }
 }

@@ -46,7 +46,13 @@ private val DraggedElevation = 6.dp
  * on the handle instead.
  */
 @Composable
-internal fun ActiveVows(vows: List<VowSummary>, onOpen: (Long) -> Unit, onReorder: (List<Long>) -> Unit) {
+internal fun ActiveVows(
+    vows: List<VowSummary>,
+    onOpen: (Long) -> Unit,
+    onReorder: (List<Long>) -> Unit,
+    onExtend: (VowSummary) -> Unit,
+    onClose: (Long) -> Unit,
+) {
     // The order on screen: the saved one, except while a drag is under way.
     var order by remember { mutableStateOf(vows) }
     var draggedId by remember { mutableStateOf<Long?>(null) }
@@ -96,6 +102,8 @@ internal fun ActiveVows(vows: List<VowSummary>, onOpen: (Long) -> Unit, onReorde
                     VowCard(
                         vow = vow,
                         onClick = { onOpen(vow.id) },
+                        onExtend = { onExtend(vow) },
+                        onClose = { onClose(vow.id) },
                         modifier = if (dragged) Modifier.shadow(DraggedElevation, AppTheme.shapes.card) else Modifier,
                     ) {
                         DragHandle(

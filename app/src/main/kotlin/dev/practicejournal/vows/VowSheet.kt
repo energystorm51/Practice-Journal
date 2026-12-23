@@ -87,6 +87,9 @@ private fun VowFormContent(form: VowForm, viewModel: VowSheetViewModel) {
     val creating = form.mode == VowSheetMode.CREATE
     val extending = form.mode == VowSheetMode.EXTEND
     Text(stringResource(form.mode.titleRes), style = AppTheme.type.titleDate, color = AppTheme.colors.textPrimary)
+    if (extending) {
+        Caption(stringResource(R.string.vows_extend_current, LocalResources.current.vowName(form.type, form.name.trim().ifEmpty { null }, form.totalText.trim().toIntOrNull() ?: 0), dateNumeric(form.countFrom.minusDays(1))))
+    }
 
     if (!extending) {
         Section(stringResource(R.string.vows_field_type)) {

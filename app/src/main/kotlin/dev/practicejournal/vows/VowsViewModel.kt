@@ -10,7 +10,8 @@ import dev.practicejournal.core.vows.VowsRepository
 import dev.practicejournal.core.vows.model.VowSummary
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -19,19 +20,39 @@ data class VowsUiState(
     val loading: Boolean = true,
     val active: List<VowSummary> = emptyList(),
     val finished: List<VowSummary> = emptyList(),
+    /** The vow 结束 was tapped on, waiting for the user to confirm. */
+    val confirmClose: Long? = null,
 ) {
     val isEmpty: Boolean get() = active.isEmpty() && finished.isEmpty()
 }
 
 class VowsViewModel(private val vows: VowsRepository) : ViewModel() {
 
-    val state: StateFlow<VowsUiState> = vows.list
-        .map { VowsUiState(loading = false, active = it.active, finished = it.finished) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VowsUiState())
+    private val confirmClose = MutableStateFlow<Long?>(null)
+
+    val state: StateFlow<VowsUiState> = combine(vows.list, confirmClose) { list, confirm ->
+        VowsUiState(loading = false, active = list.active, finished = list.finished, confirmClose = confirm)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VowsUiState())
 
     /** The active vows after a drag. */
     fun onReorder(orderedIds: List<Long>) {
         viewModelScope.launch { vows.reorder(orderedIds) }
+    }
+
+    fun onClose(id: Long) {
+        confirmClose.value = id
+    }
+
+    fun onCloseCancel() {
+        confirmClose.value = null
+    }
+
+    fun onCloseConfirm() {
+        val id = confirmClose.value ?: return
+        viewModelScope.launch {
+            vows.close(id)
+            confirmClose.value = null
+        }
     }
 
     companion object {
