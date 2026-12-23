@@ -44,6 +44,7 @@ import dev.practicejournal.core.vows.model.VowSummary
 import dev.practicejournal.theme.AppTheme
 import dev.practicejournal.theme.textButtonColors
 import kotlinx.coroutines.flow.first
+import dev.practicejournal.components.vowName
 
 /** The list items above the periods: the top bar, the title, the summary and the 每期 label. */
 private const val ITEMS_BEFORE_PERIODS = 4

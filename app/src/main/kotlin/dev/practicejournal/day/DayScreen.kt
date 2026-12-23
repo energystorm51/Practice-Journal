@@ -48,11 +48,13 @@ import dev.practicejournal.R
 import dev.practicejournal.components.dateWithWeekday
 import dev.practicejournal.components.nameRes
 import dev.practicejournal.components.unitRes
+import dev.practicejournal.components.vowName
 import dev.practicejournal.core.days.model.GoalGroup
+import dev.practicejournal.core.goals.model.PracticeType
 import dev.practicejournal.theme.AppTheme
 import java.time.LocalDate
 
-/** One day: its date, the progress ring and each due goal's count (spec §4.2). */
+/** One day: its date, the progress ring, each due goal's count (spec §4.2), then the day's vows. */
 @Composable
 fun DayScreen(
     onOpenDay: (LocalDate) -> Unit,
@@ -128,7 +130,7 @@ fun DayScreen(
                 ViewBar(
                     onBackToMonth = { focus.release(); onBackToMonth() },
                     onEdit = viewModel::onEdit,
-                    canEdit = !state.loading && state.total > 0,
+                    canEdit = !state.loading && state.hasRows,
                     enabled = quick == null,
                 )
             }
@@ -157,17 +159,33 @@ fun DayScreen(
                         onQuickUndo = { focus.release(); viewModel.onQuickUndo() },
                     )
                 }
+                if (state.vows.isNotEmpty()) {
+                    VowsCard(
+                        rows = state.vows,
+                        drafts = state.drafts,
+                        quick = quick,
+                        canQuickEdit = !state.editing && quick == null,
+                        onDone = focus::release,
+                        onDraftTyped = viewModel::onDraftTyped,
+                        onTick = viewModel::onTick,
+                        onUntick = viewModel::onUntick,
+                        onQuickEdit = viewModel::onQuickEdit,
+                        onQuickTyped = viewModel::onQuickTyped,
+                        onQuickSave = { focus.release(); viewModel.onQuickSave() },
+                        onQuickUndo = { focus.release(); viewModel.onQuickUndo() },
+                    )
+                }
             }
         }
 
         if (quick != null && quick.asking) {
-            val goal = state.groups.flatMap { it.goals }.firstOrNull { it.goalId == quick.goalId }
-            if (goal != null) {
+            val row = bannerRow(state, quick.key)
+            if (row != null) {
                 UnsavedBanner(
-                    name = goal.name,
+                    name = row.first,
                     saved = quick.saved,
                     typed = quick.count,
-                    unit = stringResource(goal.type.unitRes),
+                    unit = stringResource(row.second.unitRes),
                     onDiscard = {
                         viewModel.onQuickUndo()
                         pendingQuickLeave?.invoke()
@@ -196,6 +214,13 @@ fun DayScreen(
             onKeepEditing = { pendingLeave = null },
         )
     }
+}
+
+/** The open row's name and type, for the 有未保存的修改 banner. */
+@Composable
+private fun bannerRow(state: DayUiState, key: RowKey): Pair<String, PracticeType>? = when (key) {
+    is RowKey.Goal -> state.groups.flatMap { it.goals }.firstOrNull { it.goalId == key.id }?.let { it.name to it.type }
+    is RowKey.Vow -> state.vows.firstOrNull { it.id == key.id }?.let { vowName(it) to it.type }
 }
 
 /** Outside edit mode: "‹ 日历" back to the month on the left, ✎ on the right. Both rest while [enabled] is false. */
@@ -315,14 +340,14 @@ private fun DateTitle(
 @Composable
 private fun GoalGroupCard(
     group: GoalGroup,
-    drafts: Map<Long, String>?,
+    drafts: Map<RowKey, String>?,
     quick: QuickEdit?,
     canQuickEdit: Boolean,
-    onDraftTyped: (Long, String) -> Unit,
-    onTick: (Long) -> Unit,
-    onUntick: (Long) -> Unit,
+    onDraftTyped: (RowKey, String) -> Unit,
+    onTick: (RowKey) -> Unit,
+    onUntick: (RowKey) -> Unit,
     onDone: () -> Unit,
-    onQuickEdit: (Long) -> Unit,
+    onQuickEdit: (RowKey) -> Unit,
     onQuickTyped: (String) -> Unit,
     onQuickSave: () -> Unit,
     onQuickUndo: () -> Unit,
@@ -342,21 +367,22 @@ private fun GoalGroupCard(
             Column {
                 group.goals.forEachIndexed { i, goal ->
                     if (i > 0) HorizontalDivider(color = AppTheme.colors.border)
-                    val open = quick?.takeIf { it.goalId == goal.goalId }
+                    val key = RowKey.Goal(goal.goalId)
+                    val open = quick?.takeIf { it.key == key }
                     CountRow(
                         name = goal.name,
                         type = goal.type,
                         count = goal.count,
                         target = goal.target,
                         done = goal.done,
-                        draft = open?.draft ?: drafts?.get(goal.goalId),
-                        onDraftTyped = { if (open != null) onQuickTyped(it) else onDraftTyped(goal.goalId, it) },
-                        onTick = { onTick(goal.goalId) },
-                        onUntick = { onUntick(goal.goalId) },
+                        draft = open?.draft ?: drafts?.get(key),
+                        onDraftTyped = { if (open != null) onQuickTyped(it) else onDraftTyped(key, it) },
+                        onTick = { onTick(key) },
+                        onUntick = { onUntick(key) },
                         onDone = if (open != null) onQuickSave else onDone,
                         undoTo = open?.saved,
                         onUndo = onQuickUndo,
-                        onDoubleTap = if (canQuickEdit) ({ onQuickEdit(goal.goalId) }) else null,
+                        onDoubleTap = if (canQuickEdit) ({ onQuickEdit(key) }) else null,
                         locked = quick != null,
                         modifier = Modifier
                             // The open row's faint tint: the screen's own background on the white card.

@@ -5,10 +5,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Quick edit's one open box (spec §3.2). Goal 1 has 7 saved. */
+/** Quick edit's one open box. Goal 1 has 7 saved. */
 class QuickEditTest {
 
-    private val start = QuickEdit.start(goalId = 1L, saved = 7)
+    private val start = QuickEdit.start(key = RowKey.Goal(1L), saved = 7)
 
     @Test fun `the box starts with the saved count and no change`() {
         assertEquals("7", start.draft)

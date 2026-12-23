@@ -1,4 +1,4 @@
-package dev.practicejournal.vows
+package dev.practicejournal.components
 
 import dev.practicejournal.core.goals.model.PracticeType
 import org.junit.Assert.assertEquals

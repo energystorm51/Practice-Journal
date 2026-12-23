@@ -36,6 +36,7 @@ import dev.practicejournal.R
 import dev.practicejournal.components.dragTo
 import dev.practicejournal.core.vows.model.VowSummary
 import dev.practicejournal.theme.AppTheme
+import dev.practicejournal.components.vowName
 
 /** How far the dragged vow lifts off the page. */
 private val DraggedElevation = 6.dp

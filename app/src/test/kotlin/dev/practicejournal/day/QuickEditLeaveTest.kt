@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import dev.practicejournal.core.database.PracticeDatabase
 import dev.practicejournal.core.days.DaysRepository
+import dev.practicejournal.core.vows.VowsRepository
 import dev.practicejournal.core.goals.GoalsRepository
 import dev.practicejournal.core.goals.model.PracticeType
 import dev.practicejournal.navigation.LeaveGuard
@@ -44,7 +45,8 @@ class QuickEditLeaveTest {
         val today = LocalDate.of(2026, 12, 22)
         val database = PracticeDatabase.open(ApplicationProvider.getApplicationContext<Context>())
         runBlocking { GoalsRepository(database, flowOf(today)).add(PracticeType.NIANJING, "大悲咒", "21") }
-        val viewModel = DayViewModel(today, DaysRepository(database, flowOf(today)))
+        val days = DaysRepository(database, flowOf(today))
+        val viewModel = DayViewModel(today, days, VowsRepository(database, flowOf(today), days))
         compose.setContent {
             AppTheme { DayScreen(onOpenDay = {}, onBackToMonth = {}, leaveGuard = guard, viewModel = viewModel) }
         }

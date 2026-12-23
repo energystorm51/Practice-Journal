@@ -1,11 +1,11 @@
 package dev.practicejournal.day
 
 /**
- * Quick edit (spec §3.2): the one count opened by a double-tap, before 完成 saves it. [saved]
+ * Quick edit: the one count opened by a double-tap, before 完成 saves it. [saved]
  * is what ↶ puts back. [asking] is true while the 有未保存的修改 banner waits for an answer.
- * The box only accepts up to five digits, so [draft] is always a count; blank is 0.
+ * The box only accepts digits, so [draft] is always a count; blank is 0.
  */
-data class QuickEdit(val goalId: Long, val saved: Int, val draft: String, val asking: Boolean = false) {
+data class QuickEdit(val key: RowKey, val saved: Int, val draft: String, val asking: Boolean = false) {
 
     val count: Int get() = draft.toIntOrNull() ?: 0
 
@@ -18,6 +18,6 @@ data class QuickEdit(val goalId: Long, val saved: Int, val draft: String, val as
     fun tappedElsewhere(): QuickEdit? = if (hasChanges) copy(asking = true) else null
 
     companion object {
-        fun start(goalId: Long, saved: Int) = QuickEdit(goalId, saved, saved.toString())
+        fun start(key: RowKey, saved: Int) = QuickEdit(key, saved, saved.toString())
     }
 }

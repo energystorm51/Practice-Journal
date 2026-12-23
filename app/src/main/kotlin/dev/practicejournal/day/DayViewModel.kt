@@ -10,6 +10,9 @@ import dev.practicejournal.PracticeJournalApp
 import dev.practicejournal.core.days.DaysRepository
 import dev.practicejournal.core.days.model.DayView
 import dev.practicejournal.core.days.model.GoalGroup
+import dev.practicejournal.core.vows.VowsRepository
+import dev.practicejournal.core.vows.model.VowDay
+import dev.practicejournal.core.vows.model.VowRow
 import dev.practicejournal.navigation.DAY_DATE_ARG
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -33,40 +36,57 @@ data class DayUiState(
     val total: Int = 0,
     /** In edit mode, the ring and the ticks follow the boxes, not what's saved. */
     val groups: List<GoalGroup> = emptyList(),
-    /** Non-null in edit mode (spec §3.2): each box's text by goal id. */
-    val drafts: Map<Long, String>? = null,
+    /** The vows kept on this day, below the goals. They don't count towards the ring. */
+    val vows: List<VowRow> = emptyList(),
+    /** Non-null in edit mode: each box's text by row. */
+    val drafts: Map<RowKey, String>? = null,
     /** In edit mode, whether any box differs from what's saved. */
     val hasChanges: Boolean = false,
-    /** Non-null while a double-tapped count is open (quick edit, spec §3.2). */
+    /** Non-null while a double-tapped count is open (quick edit). */
     val quick: QuickEdit? = null,
     /** Goes up each time you finish today here; the ring plays the gold sparkle on each new value. */
     val celebration: Int = 0,
 ) {
     val editing: Boolean get() = drafts != null
+
+    /** Whether there's any count on this day to edit. */
+    val hasRows: Boolean get() = total > 0 || vows.isNotEmpty()
+
+    /** Every row's saved-or-typed count, by row. */
+    val counts: Map<RowKey, Int>
+        get() = groups.flatMap { it.goals }.associate { RowKey.Goal(it.goalId) to it.count } +
+            vows.associate { RowKey.Vow(it.id) to it.count }
 }
 
-class DayViewModel(private val date: LocalDate, private val days: DaysRepository) : ViewModel() {
+class DayViewModel(
+    private val date: LocalDate,
+    private val days: DaysRepository,
+    private val vows: VowsRepository,
+) : ViewModel() {
 
     private val edit = MutableStateFlow<CountEdit?>(null)
     private val quick = MutableStateFlow<QuickEdit?>(null)
 
     /** The saved day with its finish count, from one stream so the lotus and the sparkle arrive together. */
     private val saved: Flow<Saved> =
-        days.day(date)
-            .runningFold<DayView, Saved?>(null) { last, day ->
-                Saved(day, nextCelebration(last?.celebration ?: 0, last?.day?.status, day.status))
+        combine(days.day(date), vows.day(date)) { day, vowDay -> day to vowDay }
+            .runningFold<Pair<DayView, VowDay>, Saved?>(null) { last, (day, vowDay) ->
+                Saved(day, vowDay, nextCelebration(last?.celebration ?: 0, last?.day?.status, day.status))
             }
             .filterNotNull()
 
-    private data class Saved(val day: DayView, val celebration: Int)
+    private data class Saved(val day: DayView, val vowDay: VowDay, val celebration: Int)
 
     val state: StateFlow<DayUiState> =
-        combine(saved, days.today, edit, quick) { (saved, celebration), today, edit, quick ->
-            val day = when {
-                edit != null -> saved.withCounts(edit.counts)
-                quick != null -> saved.withCounts(mapOf(quick.goalId to quick.count))
-                else -> saved
+        combine(saved, days.today, edit, quick) { saved, today, edit, quick ->
+            val typed: Map<RowKey, Int> = when {
+                edit != null -> edit.counts
+                quick != null -> mapOf(quick.key to quick.count)
+                else -> emptyMap()
             }
+            val goalCounts = typed.entries.mapNotNull { (key, count) -> (key as? RowKey.Goal)?.let { it.id to count } }.toMap()
+            val day = if (goalCounts.isEmpty()) saved.day else saved.day.withCounts(goalCounts)
+            val vowRows = saved.vowDay.rows.map { row -> typed[RowKey.Vow(row.id)]?.let(row::withCount) ?: row }
             DayUiState(
                 date = date,
                 loading = false,
@@ -74,29 +94,37 @@ class DayViewModel(private val date: LocalDate, private val days: DaysRepository
                 met = day.met,
                 total = day.total,
                 groups = day.groups,
+                vows = vowRows,
                 drafts = edit?.drafts,
                 hasChanges = edit?.hasChanges == true,
                 quick = quick,
-                celebration = celebration,
+                celebration = saved.celebration,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DayUiState(date))
 
     /** ✎: every count becomes a box, starting from what's saved. */
     fun onEdit() {
-        val goals = state.value.groups.flatMap { it.goals }
-        edit.value = CountEdit.start(goals.associate { it.goalId to it.count })
+        edit.value = CountEdit.start(state.value.counts)
     }
 
-    fun onDraftTyped(goalId: Long, text: String) {
-        edit.update { it?.typed(goalId, text) }
+    fun onDraftTyped(key: RowKey, text: String) {
+        edit.update { it?.typed(key, text) }
     }
 
-    /** 保存: writes the boxes that changed, all at once, then leaves edit mode. */
+    /** 保存: writes the boxes that changed, then leaves edit mode. */
     fun onSave() {
         val open = edit.value ?: return
         viewModelScope.launch {
-            if (!open.hasChanges || days.setCounts(date, open.changed)) edit.value = null
+            if (!open.hasChanges || save(open.changed)) edit.value = null
         }
+    }
+
+    /** Goals' and vows' typed counts, each through its own repository. False if either refused. */
+    private suspend fun save(texts: Map<RowKey, String>): Boolean {
+        val goalTexts = texts.entries.mapNotNull { (key, text) -> (key as? RowKey.Goal)?.let { it.id to text } }.toMap()
+        val vowTexts = texts.entries.mapNotNull { (key, text) -> (key as? RowKey.Vow)?.let { it.id to text } }.toMap()
+        val goalsSaved = goalTexts.isEmpty() || days.setCounts(date, goalTexts)
+        return goalsSaved && (vowTexts.isEmpty() || vows.setCounts(date, vowTexts))
     }
 
     /** Leaves edit mode and drops whatever the boxes hold. */
@@ -105,10 +133,10 @@ class DayViewModel(private val date: LocalDate, private val days: DaysRepository
     }
 
     /** A double-tap on a count: a box on that row alone, unless a box is already open. */
-    fun onQuickEdit(goalId: Long) {
+    fun onQuickEdit(key: RowKey) {
         if (edit.value != null || quick.value != null) return
-        val goal = state.value.groups.flatMap { it.goals }.firstOrNull { it.goalId == goalId } ?: return
-        quick.value = QuickEdit.start(goalId, goal.count)
+        val count = state.value.counts[key] ?: return
+        quick.value = QuickEdit.start(key, count)
     }
 
     fun onQuickTyped(text: String) {
@@ -119,7 +147,7 @@ class DayViewModel(private val date: LocalDate, private val days: DaysRepository
     fun onQuickSave(then: () -> Unit = {}) {
         val open = quick.value ?: return
         viewModelScope.launch {
-            if (!open.hasChanges || days.setCounts(date, mapOf(open.goalId to open.draft))) {
+            if (!open.hasChanges || save(mapOf(open.key to open.draft))) {
                 quick.value = null
                 then()
             }
@@ -136,19 +164,32 @@ class DayViewModel(private val date: LocalDate, private val days: DaysRepository
         quick.update { it?.tappedElsewhere() }
     }
 
-    fun onTick(goalId: Long) {
-        viewModelScope.launch { days.tick(date, goalId) }
+    /** A goal's tick saves its target; a vow's fills what its period still needs. */
+    fun onTick(key: RowKey) {
+        viewModelScope.launch {
+            when (key) {
+                is RowKey.Goal -> days.tick(date, key.id)
+                is RowKey.Vow -> vows.tick(date, key.id)
+            }
+        }
     }
 
-    fun onUntick(goalId: Long) {
-        viewModelScope.launch { days.untick(date, goalId) }
+    /** Unticking puts the day's count back to 0. */
+    fun onUntick(key: RowKey) {
+        viewModelScope.launch {
+            when (key) {
+                is RowKey.Goal -> days.untick(date, key.id)
+                is RowKey.Vow -> vows.untick(date, key.id)
+            }
+        }
     }
 
     companion object {
         val Factory = viewModelFactory {
             initializer {
                 val date = LocalDate.parse(createSavedStateHandle().get<String>(DAY_DATE_ARG))
-                DayViewModel(date, (this[APPLICATION_KEY] as PracticeJournalApp).container.days)
+                val container = (this[APPLICATION_KEY] as PracticeJournalApp).container
+                DayViewModel(date, container.days, container.vows)
             }
         }
     }

@@ -31,6 +31,7 @@ import dev.practicejournal.core.vows.model.VowStatus
 import dev.practicejournal.core.vows.model.VowSummary
 import dev.practicejournal.theme.AppTheme
 import dev.practicejournal.theme.textButtonColors
+import dev.practicejournal.components.vowName
 
 /**
  * An active vow in 许愿: its name and end date, a bar of everything done against the total, and

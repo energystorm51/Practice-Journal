@@ -24,6 +24,7 @@ import dev.practicejournal.components.unitRes
 import dev.practicejournal.core.vows.model.CheckIn
 import dev.practicejournal.theme.AppTheme
 import dev.practicejournal.theme.textButtonColors
+import dev.practicejournal.components.vowName
 
 /** The second page of a new vow: what it will ask for, then 许愿 to make it. */
 @Composable

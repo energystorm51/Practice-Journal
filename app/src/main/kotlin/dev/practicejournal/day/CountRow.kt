@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -60,7 +61,10 @@ internal const val COUNT_TEXT_TAG = "count_text"
 internal const val CHECKBOX_TAG = "count_checkbox"
 internal const val UNDO_TAG = "count_undo"
 
-/** Room for five digits, the most a count can have, and no taller than the checkbox. */
+/** The most digits a goal's count can have. */
+internal val GoalCountDigits = GoalLimits.MAX_COUNT.toString().length
+
+/** Room for five digits, the most a goal's count can have, and no taller than the checkbox. */
 private val CountBoxWidth = 68.dp
 private val CountBoxHeight = 36.dp
 private val CountBoxFocusedBorder = 2.dp
@@ -94,6 +98,9 @@ fun CountRow(
     onUndo: () -> Unit = {},
     onDoubleTap: (() -> Unit)? = null,
     locked: Boolean = false,
+    suffix: String = stringResource(R.string.day_of_target, target, stringResource(type.unitRes)),
+    caption: (@Composable () -> Unit)? = null,
+    maxDigits: Int = GoalCountDigits,
 ) {
     val doneLabel = stringResource(R.string.day_done_for, name)
     val editLabel = stringResource(R.string.day_edit)
@@ -105,7 +112,14 @@ fun CountRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.s),
     ) {
-        Text(name, style = AppTheme.type.body, color = AppTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+        if (caption == null) {
+            Text(name, style = AppTheme.type.body, color = AppTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+        } else {
+            Column(Modifier.weight(1f)) {
+                Text(name, style = AppTheme.type.body, color = AppTheme.colors.textPrimary)
+                caption()
+            }
+        }
         if (draft == null) {
             Text(
                 count.toString(),
@@ -130,11 +144,12 @@ fun CountRow(
                 onTyped = onDraftTyped,
                 onDone = onDone,
                 focusOnOpen = undoTo != null,
+                maxDigits = maxDigits,
                 modifier = Modifier.testTag(COUNT_BOX_TAG),
             )
         }
         Text(
-            stringResource(R.string.day_of_target, target, stringResource(type.unitRes)),
+            suffix,
             style = AppTheme.type.label,
             color = AppTheme.colors.textSecondary,
         )
@@ -219,6 +234,7 @@ internal fun CountBox(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
     focusOnOpen: Boolean = false,
+    maxDigits: Int = GoalCountDigits,
 ) {
     var field by remember { mutableStateOf(TextFieldValue(text)) }
     // A quick edit's box opens ready to type: focused, which selects the number and opens the keyboard.
@@ -249,7 +265,7 @@ internal fun CountBox(
             if (digits.all { it in '0'..'9' }) {
                 // Drop leading zeros: "05" means 5. A lone "0" stays.
                 val text = digits.trimStart('0').ifEmpty { if (digits.isEmpty()) "" else "0" }
-                if (text.length <= GoalLimits.MAX_COUNT.toString().length) {
+                if (text.length <= maxDigits) {
                     val changed = text != field.text
                     field = new.copy(text = text, selection = if (text == digits) new.selection else TextRange(text.length))
                     if (changed) onTyped(text)

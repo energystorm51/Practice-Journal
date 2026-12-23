@@ -123,4 +123,11 @@
     <string name="vows_extend_current">%1$s · 现在截止 %2$s</string>
     <!-- Asked once when a vow passes its end date: 白话佛法 1000 篇已到期（620 / 1000）. Name, done, total. -->
     <string name="vows_expired_title">%1$s已到期（%2$d / %3$d）</string>
+
+    <!-- A vow's row on the day screen: everything done by that day. Done, total, unit. -->
+    <string name="vows_row_total">累计 %1$d / %2$d %3$s</string>
+    <!-- A weekly or monthly vow's period on the day screen: 本周 7 / 10. Period, done, amount. -->
+    <string name="vows_row_period">%1$s %2$d / %3$d</string>
+    <!-- Between the parts of a vow row's caption. -->
+    <string name="vows_row_separator">" · "</string>
 </resources>

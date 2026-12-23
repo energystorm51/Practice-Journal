@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.practicejournal.R
 import dev.practicejournal.theme.AppTheme
+import dev.practicejournal.components.vowName
 
 /** Shown over everything once a vow passes its end date: 延期 or 结束. Each end date asks once. */
 @OptIn(ExperimentalMaterial3Api::class)

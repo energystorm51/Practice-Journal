@@ -20,6 +20,7 @@ import dev.practicejournal.R
 import dev.practicejournal.core.vows.model.VowStatus
 import dev.practicejournal.core.vows.model.VowSummary
 import dev.practicejournal.theme.AppTheme
+import dev.practicejournal.components.vowName
 
 /** 已结束: the completed and closed vows, one row each in a single card, the latest first. */
 @Composable

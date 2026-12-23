@@ -48,6 +48,7 @@ import dev.practicejournal.core.vows.model.VowProblem
 import dev.practicejournal.theme.AppTheme
 import dev.practicejournal.theme.outlinedFieldColors
 import dev.practicejournal.theme.segmentedButtonColors
+import dev.practicejournal.components.vowName
 
 /** The vow sheet, while [viewModel] has it open: making a vow, changing one or extending one. */
 @OptIn(ExperimentalMaterial3Api::class)
