@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,11 +46,13 @@ internal const val SPARKLE_TAG = "ring_sparkle"
  * lotus when every goal is met. The figure always goes with the ring, because light-mode gold is
  * below 3:1 and must never be the only sign of progress (spec §4.7).
  *
- * Each new [celebration] number plays the gold sparkle once: the full ring flashes, sparks burst
- * out from it, and the lotus fades in where it was.
+ * A [celebration] number above 0 plays the gold sparkle: the full ring flashes, sparks burst out
+ * from it, and the lotus fades in where it was. Once it's played, [onCelebrationShown] gets the
+ * number, so the screen can pass 0 from then on and a rotation or a return never plays it again.
  *
- * On an [enhanced] day, one that kept every vow too, gold rays fan out above the lotus. Each new
- * [rays] number grows them in once, after the sparkle if that's playing too.
+ * On an [enhanced] day, one that kept every vow too, gold rays fan out above the lotus. A [rays]
+ * number above 0 grows them in, after the sparkle if that's playing too, then goes to
+ * [onRaysShown] in the same way.
  */
 @Composable
 fun ProgressRing(
@@ -58,6 +62,8 @@ fun ProgressRing(
     celebration: Int = 0,
     enhanced: Boolean = false,
     rays: Int = 0,
+    onCelebrationShown: (Int) -> Unit = {},
+    onRaysShown: (Int) -> Unit = {},
 ) {
     Box(modifier.size(RingSize), contentAlignment = Alignment.Center) {
         when {
@@ -66,7 +72,7 @@ fun ProgressRing(
                 style = AppTheme.type.label,
                 color = AppTheme.colors.textSecondary,
             )
-            met == total -> CompleteRing(celebration, enhanced, rays)
+            met == total -> CompleteRing(celebration, enhanced, rays, onCelebrationShown, onRaysShown)
             else -> {
                 val track = AppTheme.colors.accentContainer
                 val progress = AppTheme.colors.accent
@@ -90,12 +96,20 @@ fun ProgressRing(
  * when Android's "remove animations" setting is on, Compose jumps straight to 1: just the lotus.
  */
 @Composable
-private fun CompleteRing(celebration: Int, enhanced: Boolean, rays: Int) {
+private fun CompleteRing(
+    celebration: Int,
+    enhanced: Boolean,
+    rays: Int,
+    onCelebrationShown: (Int) -> Unit,
+    onRaysShown: (Int) -> Unit,
+) {
     val time = remember { Animatable(if (celebration > 0) 0f else 1f) }
+    val shown by rememberUpdatedState(onCelebrationShown)
     LaunchedEffect(celebration) {
         if (celebration > 0) {
             time.snapTo(0f)
             time.animateTo(1f, tween(SPARKLE_MS, easing = LinearEasing))
+            shown(celebration)
         }
     }
     val t = time.value
@@ -156,6 +170,7 @@ private fun CompleteRing(celebration: Int, enhanced: Boolean, rays: Int) {
                 yield()
                 snapshotFlow { time.value }.first { it >= 1f }
             },
+            onShown = onRaysShown,
         )
     }
 }

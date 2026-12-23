@@ -148,6 +148,8 @@ fun DayScreen(
                     celebration = state.celebration,
                     enhanced = state.enhanced,
                     rays = state.rays,
+                    onCelebrationShown = viewModel::onCelebrationShown,
+                    onRaysShown = viewModel::onRaysShown,
                 )
                 state.groups.forEach { group ->
                     GoalGroupCard(

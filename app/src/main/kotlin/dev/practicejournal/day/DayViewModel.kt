@@ -46,11 +46,11 @@ data class DayUiState(
     val hasChanges: Boolean = false,
     /** Non-null while a double-tapped count is open (quick edit). */
     val quick: QuickEdit? = null,
-    /** Goes up each time you finish today here; the ring plays the gold sparkle on each new value. */
+    /** Above 0 when finishing today here has a sparkle still to play; 0 once it's played. */
     val celebration: Int = 0,
     /** A lotus day that also kept every vow: the lotus has gold rays. */
     val enhanced: Boolean = false,
-    /** Goes up each time a change here makes today enhanced; the rays grow in on each new value. */
+    /** Above 0 when making today enhanced here has rays still to grow in; 0 once they have. */
     val rays: Int = 0,
 ) {
     val editing: Boolean get() = drafts != null
@@ -73,6 +73,11 @@ class DayViewModel(
     private val edit = MutableStateFlow<CountEdit?>(null)
     private val quick = MutableStateFlow<QuickEdit?>(null)
 
+    /** The last sparkle and rays numbers played, so each plays once however often the screen is drawn again. */
+    private val shown = MutableStateFlow(Shown(celebration = 0, rays = 0))
+
+    private data class Shown(val celebration: Int, val rays: Int)
+
     /** The saved day with its finish count, from one stream so the lotus and the sparkle arrive together. */
     private val saved: Flow<Saved> =
         combine(days.day(date), vows.day(date), days.today) { day, vowDay, today -> Triple(day, vowDay, today) }
@@ -89,7 +94,7 @@ class DayViewModel(
     private data class Saved(val day: DayView, val vowDay: VowDay, val celebration: Int, val rays: Int)
 
     val state: StateFlow<DayUiState> =
-        combine(saved, days.today, edit, quick) { saved, today, edit, quick ->
+        combine(saved, days.today, edit, quick, shown) { saved, today, edit, quick, shown ->
             val typed: Map<RowKey, Int> = when {
                 edit != null -> edit.counts
                 quick != null -> mapOf(quick.key to quick.count)
@@ -115,11 +120,21 @@ class DayViewModel(
                 drafts = edit?.drafts,
                 hasChanges = edit?.hasChanges == true,
                 quick = quick,
-                celebration = saved.celebration,
+                celebration = saved.celebration.takeIf { it > shown.celebration } ?: 0,
                 enhanced = enhanced,
-                rays = saved.rays,
+                rays = saved.rays.takeIf { it > shown.rays } ?: 0,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DayUiState(date))
+
+    /** The ring has played sparkle [n]. */
+    fun onCelebrationShown(n: Int) {
+        shown.update { it.copy(celebration = maxOf(it.celebration, n)) }
+    }
+
+    /** The ring has grown in rays [n]. */
+    fun onRaysShown(n: Int) {
+        shown.update { it.copy(rays = maxOf(it.rays, n)) }
+    }
 
     /** ✎: every count becomes a box, starting from what's saved. */
     fun onEdit() {

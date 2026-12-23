@@ -1,12 +1,18 @@
 package dev.practicejournal.day
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import dev.practicejournal.components.RAYS_TAG
+import dev.practicejournal.components.RaysProgress
 import dev.practicejournal.theme.AppTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -72,13 +78,57 @@ class ProgressRingTest {
 
     @Test fun `the rays wait for the sparkle, then grow in`() {
         compose.mainClock.autoAdvance = false
-        compose.setContent { AppTheme { ProgressRing(met = 2, total = 2, celebration = 1, enhanced = true, rays = 1) } }
+        var raysShown = 0
+        var sparkleShown = 0
+        compose.setContent {
+            AppTheme {
+                ProgressRing(
+                    met = 2, total = 2, celebration = 1, enhanced = true, rays = 1,
+                    onCelebrationShown = { sparkleShown = it }, onRaysShown = { raysShown = it },
+                )
+            }
+        }
         compose.mainClock.advanceTimeBy(100)
         assertTrue(sparkling())
-        compose.mainClock.advanceTimeBy(3_000)
+        assertEquals("not started while the sparkle plays", 0f, rayProgress())
+        compose.mainClock.advanceTimeBy(1_000)
         assertFalse(sparkling())
-        assertTrue(hasRays())
+        assertEquals(1, sparkleShown)
+        assertEquals(0, raysShown)
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals(1f, rayProgress())
+        assertEquals(1, raysShown)
     }
+
+    @Test fun `once played, the sparkle and rays reported shown stay settled`() {
+        compose.mainClock.autoAdvance = false
+        var celebration by mutableIntStateOf(1)
+        var rays by mutableIntStateOf(1)
+        compose.setContent {
+            AppTheme {
+                ProgressRing(
+                    met = 2, total = 2, celebration = celebration, enhanced = true, rays = rays,
+                    onCelebrationShown = { celebration = 0 }, onRaysShown = { rays = 0 },
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(3_000)
+        assertEquals(0, celebration)
+        assertEquals(0, rays)
+        assertFalse(sparkling())
+        assertEquals(1f, rayProgress())
+    }
+
+    @Test fun `rays already shown appear settled when the lotus is drawn again`() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { AppTheme { ProgressRing(met = 2, total = 2, enhanced = true, rays = 0) } }
+        compose.mainClock.advanceTimeBy(16)
+        assertFalse(sparkling())
+        assertEquals(1f, rayProgress())
+    }
+
+    private fun rayProgress(): Float =
+        compose.onNodeWithTag(RAYS_TAG).fetchSemanticsNode().config[RaysProgress]
 
     private fun hasRays() = compose.onAllNodesWithTag(RAYS_TAG).fetchSemanticsNodes().isNotEmpty()
 

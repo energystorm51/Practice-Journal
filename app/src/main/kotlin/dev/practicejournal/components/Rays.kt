@@ -6,12 +6,16 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.practicejournal.theme.AppTheme
 import kotlin.math.PI
@@ -19,6 +23,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 internal const val RAYS_TAG = "lotus_rays"
+
+/** How far the rays have grown in, from 0 to 1, so tests can tell where an animation is. */
+internal val RaysProgress = SemanticsPropertyKey<Float>("RaysProgress")
 
 /**
  * Short gold rays fanning out above a [LotusIcon] of the same size, for a lotus day that kept
@@ -28,7 +35,7 @@ internal const val RAYS_TAG = "lotus_rays"
 @Composable
 fun Rays(modifier: Modifier = Modifier, progress: Float = 1f) {
     val color = AppTheme.colors.lotusRays
-    Canvas(modifier.testTag(RAYS_TAG)) {
+    Canvas(modifier.testTag(RAYS_TAG).semantics { this[RaysProgress] = progress }) {
         // Drawn in the lotus's 100 × 100 box, scaled to the icon's size.
         // Small marks, such as a calendar cell's, keep the rays thick enough to see.
         val width = maxOf(RAY_WIDTH, MinRayWidth.toPx() * BOX / size.width)
@@ -54,18 +61,26 @@ fun Rays(modifier: Modifier = Modifier, progress: Float = 1f) {
 }
 
 /**
- * [Rays] that play once for each new [play] number, after [startAfter] says the way is clear
- * (it suspends until then, such as until a sparkle ends). Settled rays show while [play] is 0.
- * With Android's "remove animations" on, Compose jumps straight to the settled rays.
+ * [Rays] that grow in for a [play] number above 0, after [startAfter] says the way is clear (it
+ * suspends until then, such as until a sparkle ends), then call [onShown] with it so it's never
+ * played again. Settled rays show while [play] is 0. With Android's "remove animations" on,
+ * Compose jumps straight to the settled rays.
  */
 @Composable
-fun AnimatedRays(play: Int, modifier: Modifier = Modifier, startAfter: suspend () -> Unit = {}) {
+fun AnimatedRays(
+    play: Int,
+    modifier: Modifier = Modifier,
+    startAfter: suspend () -> Unit = {},
+    onShown: (Int) -> Unit = {},
+) {
     val time = remember { Animatable(if (play > 0) 0f else 1f) }
+    val shown by rememberUpdatedState(onShown)
     LaunchedEffect(play) {
         if (play > 0) {
             time.snapTo(0f)
             startAfter()
             time.animateTo(1f, tween(RAYS_MS, easing = FastOutSlowInEasing))
+            shown(play)
         }
     }
     Rays(modifier, progress = time.value)
