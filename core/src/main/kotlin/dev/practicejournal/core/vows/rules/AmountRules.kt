@@ -17,7 +17,25 @@ internal data class PeriodAmount(val period: Period, val amount: Int)
  *
  * Closing a vow isn't taken into account: callers stop [through] at the last day they want.
  */
-internal fun amounts(vow: VowFacts, counts: Map<LocalDate, Int>, through: LocalDate): List<PeriodAmount> {
+internal fun amounts(vow: VowFacts, counts: Map<LocalDate, Int>, through: LocalDate): List<PeriodAmount> =
+    walk(vow, counts, through) { 0 }
+
+/**
+ * [amounts] as they'll be if kept to plan: periods that have started by [today] ask what they
+ * do ask, and each later one assumes that the current period and those between are finished.
+ */
+internal fun plannedAmounts(vow: VowFacts, counts: Map<LocalDate, Int>, today: LocalDate): List<PeriodAmount> =
+    walk(vow, counts, today) { (period, amount) ->
+        if (period.end < today) 0 else maxOf(0, amount - periodProgress(period, counts, period.end))
+    }
+
+/** Goes through the periods in order; [assumed] is what to count in each on top of [counts]. */
+private fun walk(
+    vow: VowFacts,
+    counts: Map<LocalDate, Int>,
+    through: LocalDate,
+    assumed: (PeriodAmount) -> Int,
+): List<PeriodAmount> {
     // One plan for each version of the terms, not each period: a daily vow has hundreds.
     val shares = vow.terms.indices.map { Shares(plan(vow.checkIn, vow.terms.subList(0, it + 1))) }
     val dated = counts.entries.sortedBy { it.key }
@@ -27,7 +45,7 @@ internal fun amounts(vow: VowFacts, counts: Map<LocalDate, Int>, through: LocalD
         while (counted < dated.size && dated[counted].key < period.start) done += dated[counted++].value
         val termsIndex = vow.terms.indexOfLast { it.effectiveFrom <= period.start }
         val left = maxOf(0L, vow.terms[termsIndex].total - done)
-        PeriodAmount(period, shares[termsIndex].of(period, left).toInt())
+        PeriodAmount(period, shares[termsIndex].of(period, left).toInt()).also { done += assumed(it) }
     }
 }
 

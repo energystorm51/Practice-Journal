@@ -1,0 +1,54 @@
+package dev.practicejournal.core.vows.rules
+
+import dev.practicejournal.core.vows.model.Deadline
+import dev.practicejournal.core.vows.model.DurationUnit
+import dev.practicejournal.core.vows.model.VowProblem
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class VowInputRulesTest {
+
+    private val start = LocalDate.parse("2026-12-22")
+    private val year = Deadline.Duration(1, DurationUnit.YEAR)
+
+    private fun problems(name: String = "", total: String = "1000", deadline: Deadline = year) =
+        vowProblems(name, total, start, deadline)
+
+    @Test fun `a total is a whole number from 1 to 999999`() {
+        assertEquals(1, parseTotal(" 1 "))
+        assertEquals(999_999, parseTotal("999999"))
+        listOf("", "0", "1000000", "abc", "-1", "+1", "1.5", "99999999999").forEach { assertNull(it, parseTotal(it)) }
+    }
+
+    @Test fun `the name is optional`() {
+        assertEquals(emptySet<VowProblem>(), problems(name = ""))
+        assertEquals(emptySet<VowProblem>(), problems(name = "  " + "愿".repeat(20) + "  "))
+    }
+
+    @Test fun `a long name is refused`() =
+        assertEquals(setOf(VowProblem.NAME_TOO_LONG), problems(name = "愿".repeat(21)))
+
+    @Test fun `a bad total is refused`() {
+        listOf("0", "1000000", "abc").forEach {
+            assertEquals(it, setOf(VowProblem.TOTAL_INVALID), problems(total = it))
+        }
+    }
+
+    @Test fun `a duration is from 1 to 999`() {
+        listOf(0, 1000).forEach {
+            val deadline = Deadline.Duration(it, DurationUnit.DAY)
+            assertEquals(setOf(VowProblem.DURATION_INVALID), problems(deadline = deadline))
+        }
+        assertEquals(emptySet<VowProblem>(), problems(deadline = Deadline.Duration(999, DurationUnit.YEAR)))
+    }
+
+    @Test fun `the end date can't be before the start`() {
+        assertEquals(emptySet<VowProblem>(), problems(deadline = Deadline.EndDate(start)))
+        assertEquals(
+            setOf(VowProblem.END_BEFORE_START),
+            problems(deadline = Deadline.EndDate(start.minusDays(1))),
+        )
+    }
+}
