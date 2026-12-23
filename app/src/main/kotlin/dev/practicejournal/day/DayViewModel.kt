@@ -46,6 +46,10 @@ data class DayUiState(
     val quick: QuickEdit? = null,
     /** Goes up each time you finish today here; the ring plays the gold sparkle on each new value. */
     val celebration: Int = 0,
+    /** A lotus day that also kept every vow: the lotus has gold rays. */
+    val enhanced: Boolean = false,
+    /** Goes up each time a change here makes the day enhanced; the rays grow in on each new value. */
+    val rays: Int = 0,
 ) {
     val editing: Boolean get() = drafts != null
 
@@ -71,11 +75,16 @@ class DayViewModel(
     private val saved: Flow<Saved> =
         combine(days.day(date), vows.day(date)) { day, vowDay -> day to vowDay }
             .runningFold<Pair<DayView, VowDay>, Saved?>(null) { last, (day, vowDay) ->
-                Saved(day, vowDay, nextCelebration(last?.celebration ?: 0, last?.day?.status, day.status))
+                Saved(
+                    day = day,
+                    vowDay = vowDay,
+                    celebration = nextCelebration(last?.celebration ?: 0, last?.day?.status, day.status),
+                    rays = nextRays(last?.rays ?: 0, last?.vowDay?.enhanced, vowDay.enhanced),
+                )
             }
             .filterNotNull()
 
-    private data class Saved(val day: DayView, val vowDay: VowDay, val celebration: Int)
+    private data class Saved(val day: DayView, val vowDay: VowDay, val celebration: Int, val rays: Int)
 
     val state: StateFlow<DayUiState> =
         combine(saved, days.today, edit, quick) { saved, today, edit, quick ->
@@ -87,6 +96,12 @@ class DayViewModel(
             val goalCounts = typed.entries.mapNotNull { (key, count) -> (key as? RowKey.Goal)?.let { it.id to count } }.toMap()
             val day = if (goalCounts.isEmpty()) saved.day else saved.day.withCounts(goalCounts)
             val vowRows = saved.vowDay.rows.map { row -> typed[RowKey.Vow(row.id)]?.let(row::withCount) ?: row }
+            // While boxes are open the rays follow them, like the ring: a lotus with every vow met.
+            val enhanced = if (typed.isEmpty()) {
+                saved.vowDay.enhanced
+            } else {
+                day.total > 0 && day.met == day.total && vowRows.isNotEmpty() && vowRows.all { it.met }
+            }
             DayUiState(
                 date = date,
                 loading = false,
@@ -99,6 +114,8 @@ class DayViewModel(
                 hasChanges = edit?.hasChanges == true,
                 quick = quick,
                 celebration = saved.celebration,
+                enhanced = enhanced,
+                rays = saved.rays,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DayUiState(date))
 

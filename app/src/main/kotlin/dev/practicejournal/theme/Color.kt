@@ -29,6 +29,8 @@ data class AppColors(
     val goldLotusBase: Color,
     val goldLotusTip: Color,
     val lotusLeaf: Color,
+    /** The gold rays over a lotus on a day that kept every vow too. Decoration, never text. */
+    val lotusRays: Color,
     val statusRecorded: Color,
     val statusMissing: Color,
     val specialDate: Color,

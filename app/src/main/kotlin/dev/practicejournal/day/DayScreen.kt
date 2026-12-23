@@ -142,7 +142,13 @@ fun DayScreen(
                 onNext = { focus.release(); onOpenDay(state.date.plusDays(1)) },
             )
             if (!state.loading) {
-                ProgressRing(met = state.met, total = state.total, celebration = state.celebration)
+                ProgressRing(
+                    met = state.met,
+                    total = state.total,
+                    celebration = state.celebration,
+                    enhanced = state.enhanced,
+                    rays = state.rays,
+                )
                 state.groups.forEach { group ->
                     GoalGroupCard(
                         group = group,

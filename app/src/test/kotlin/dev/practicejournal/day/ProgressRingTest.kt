@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
+import dev.practicejournal.components.RAYS_TAG
 import dev.practicejournal.theme.AppTheme
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -58,6 +59,28 @@ class ProgressRingTest {
         compose.mainClock.advanceTimeBy(100)
         assertFalse(sparkling())
     }
+
+    @Test fun `an enhanced lotus has rays`() {
+        compose.setContent { AppTheme { ProgressRing(met = 2, total = 2, enhanced = true) } }
+        assertTrue(hasRays())
+    }
+
+    @Test fun `a plain lotus has none`() {
+        show(2, 2)
+        assertFalse(hasRays())
+    }
+
+    @Test fun `the rays wait for the sparkle, then grow in`() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { AppTheme { ProgressRing(met = 2, total = 2, celebration = 1, enhanced = true, rays = 1) } }
+        compose.mainClock.advanceTimeBy(100)
+        assertTrue(sparkling())
+        compose.mainClock.advanceTimeBy(3_000)
+        assertFalse(sparkling())
+        assertTrue(hasRays())
+    }
+
+    private fun hasRays() = compose.onAllNodesWithTag(RAYS_TAG).fetchSemanticsNodes().isNotEmpty()
 
     private fun sparkling() =
         compose.onAllNodesWithTag(SPARKLE_TAG).fetchSemanticsNodes().isNotEmpty()

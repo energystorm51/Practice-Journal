@@ -13,3 +13,10 @@ internal fun justFinishedToday(before: DayStatus?, after: DayStatus): Boolean =
 /** Counts the finishes, so each one starts the sparkle once: the ring replays on a new number. */
 internal fun nextCelebration(count: Int, before: DayStatus?, after: DayStatus): Int =
     if (justFinishedToday(before, after)) count + 1 else count
+
+/**
+ * The rays play when a change on the open day makes it enhanced: a lotus that now keeps every
+ * vow too. Opening a day that's already enhanced doesn't play them.
+ */
+internal fun nextRays(count: Int, before: Boolean?, after: Boolean): Int =
+    if (before == false && after) count + 1 else count
