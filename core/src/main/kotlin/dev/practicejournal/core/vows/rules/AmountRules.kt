@@ -1,0 +1,52 @@
+package dev.practicejournal.core.vows.rules
+
+import dev.practicejournal.core.vows.model.Period
+import java.time.LocalDate
+
+/** [num] / [den] to the nearest whole number, exact halves up. Neither may be negative. */
+internal fun roundHalfUp(num: Long, den: Long): Long = (2 * num + den) / (2 * den)
+
+/** What a period asks for. */
+internal data class PeriodAmount(val period: Period, val amount: Int)
+
+/**
+ * The amount of every planned period, and of any overdue ones up to [through], oldest first.
+ * Each is what was left when the period started, shared by weight with the periods planned
+ * after it; the last planned period and every overdue one ask for all of it. [counts] are
+ * this vow's counts by date.
+ */
+internal fun amounts(vow: VowFacts, counts: Map<LocalDate, Int>, through: LocalDate): List<PeriodAmount> {
+    // One plan for each version of the terms, not each period: a daily vow has hundreds.
+    val shares = vow.terms.indices.map { Shares(plan(vow.checkIn, vow.terms.subList(0, it + 1))) }
+    val dated = counts.entries.sortedBy { it.key }
+    var counted = 0
+    var done = 0L
+    return periodsThrough(vow.checkIn, plan(vow.checkIn, vow.terms), through).map { period ->
+        while (counted < dated.size && dated[counted].key < period.start) done += dated[counted++].value
+        val version = vow.terms.indexOfLast { it.effectiveFrom <= period.start }
+        val left = maxOf(0L, vow.terms[version].total - done)
+        PeriodAmount(period, shares[version].of(period, left).toInt())
+    }
+}
+
+/** How one version of the plan splits what's left. */
+private class Shares(private val plan: Plan) {
+
+    private val indexByStart = plan.periods.withIndex().associate { (index, period) -> period.start to index }
+
+    // ahead[i] is the weight of period i and every planned period after it.
+    private val ahead: List<Fraction> = plan.periods
+        .asReversed()
+        .runningFold(Fraction.of(0)) { sum, period -> sum + period.weight }
+        .drop(1)
+        .asReversed()
+
+    fun of(period: Period, left: Long): Long {
+        if (period.start > plan.end) return left
+        val index = indexByStart.getValue(period.start)
+        if (index == plan.periods.lastIndex) return left
+        val weight = period.weight
+        val total = ahead[index]
+        return roundHalfUp(left * weight.num * total.den, weight.den * total.num)
+    }
+}
