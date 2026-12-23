@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import dev.practicejournal.theme.AppTheme
 import kotlin.math.PI
 import kotlin.math.cos
@@ -29,6 +30,8 @@ fun Rays(modifier: Modifier = Modifier, progress: Float = 1f) {
     val color = AppTheme.colors.lotusRays
     Canvas(modifier.testTag(RAYS_TAG)) {
         // Drawn in the lotus's 100 × 100 box, scaled to the icon's size.
+        // Small marks, such as a calendar cell's, keep the rays thick enough to see.
+        val width = maxOf(RAY_WIDTH, MinRayWidth.toPx() * BOX / size.width)
         scale(size.width / BOX, size.height / BOX, pivot = Offset.Zero) {
             val grown = 1f - (1f - progress) * (1f - progress)
             repeat(RAY_COUNT) { i ->
@@ -41,7 +44,7 @@ fun Rays(modifier: Modifier = Modifier, progress: Float = 1f) {
                     color,
                     start,
                     start + direction * length,
-                    strokeWidth = RAY_WIDTH,
+                    strokeWidth = width,
                     cap = StrokeCap.Round,
                     alpha = progress,
                 )
@@ -77,6 +80,8 @@ private const val INNER_RADIUS = 40f
 private const val LONG_RAY = 12f
 private const val SHORT_RAY = 8f
 private const val RAY_WIDTH = 3f
+
+private val MinRayWidth = 1.5.dp
 
 /** The rays spread from just above the leaf, under the lotus's middle. */
 private val Centre = Offset(50f, 62f)

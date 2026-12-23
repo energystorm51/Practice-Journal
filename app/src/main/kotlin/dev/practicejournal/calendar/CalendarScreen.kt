@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.practicejournal.R
 import dev.practicejournal.components.LotusIcon
+import dev.practicejournal.components.Rays
 import dev.practicejournal.components.dateWithWeekday
 import dev.practicejournal.components.monthTitle
 import dev.practicejournal.theme.AppTheme
@@ -127,7 +128,10 @@ private fun DayCellView(cell: DayCell, onOpen: () -> Unit) {
                 color = if (cell.canOpen) AppTheme.colors.textPrimary else AppTheme.colors.textSecondary,
             )
             when (val mark = cell.mark) {
-                CellMark.Lotus -> LotusIcon(Modifier.size(MarkSize))
+                is CellMark.Lotus -> Box(Modifier.size(MarkSize)) {
+                    LotusIcon(Modifier.matchParentSize())
+                    if (mark.enhanced) Rays(Modifier.matchParentSize())
+                }
                 is CellMark.Today -> Text(
                     stringResource(R.string.calendar_today_progress, mark.met, mark.total),
                     style = AppTheme.type.label,

@@ -9,6 +9,7 @@ import dev.practicejournal.PracticeJournalApp
 import dev.practicejournal.core.days.DaysRepository
 import dev.practicejournal.core.days.model.DayStatus
 import dev.practicejournal.core.days.model.DayView
+import dev.practicejournal.core.vows.VowsRepository
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,7 +36,8 @@ data class DayCell(val date: LocalDate, val isToday: Boolean, val mark: CellMark
 
 /** What a cell shows under its date (spec §4.1). */
 sealed interface CellMark {
-    data object Lotus : CellMark
+    /** A lotus day; [enhanced] when it kept every vow too, which adds gold rays. */
+    data class Lotus(val enhanced: Boolean = false) : CellMark
     data class Today(val met: Int, val total: Int) : CellMark
 
     data object MissedDot : CellMark
@@ -43,7 +45,7 @@ sealed interface CellMark {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class CalendarViewModel(private val days: DaysRepository) : ViewModel() {
+class CalendarViewModel(private val days: DaysRepository, private val vows: VowsRepository) : ViewModel() {
 
     /** null means "the month today is in", so the screen follows today across midnight. */
     private val chosenMonth = MutableStateFlow<YearMonth?>(null)
@@ -52,12 +54,12 @@ class CalendarViewModel(private val days: DaysRepository) : ViewModel() {
         combine(chosenMonth, days.today) { chosen, today -> chosen ?: YearMonth.from(today) }
             .distinctUntilChanged()
             .flatMapLatest { month ->
-                combine(days.month(month), days.streak, days.today) { view, streak, today ->
+                combine(days.month(month), days.streak, days.today, vows.enhancedDays(month)) { view, streak, today, enhanced ->
                     CalendarUiState(
                         loading = false,
                         month = month,
                         canGoNext = month < YearMonth.from(today),
-                        cells = view.days.map { it.toCell(today) },
+                        cells = view.days.map { it.toCell(today, enhanced) },
                         streak = streak,
                         monthLotus = view.lotusCount,
                     )
@@ -75,14 +77,17 @@ class CalendarViewModel(private val days: DaysRepository) : ViewModel() {
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { CalendarViewModel((this[APPLICATION_KEY] as PracticeJournalApp).container.days) }
+            initializer {
+                val container = (this[APPLICATION_KEY] as PracticeJournalApp).container
+                CalendarViewModel(container.days, container.vows)
+            }
         }
     }
 }
 
-private fun DayView.toCell(today: LocalDate): DayCell {
+internal fun DayView.toCell(today: LocalDate, enhanced: Set<LocalDate>): DayCell {
     val mark = when (status) {
-        DayStatus.LOTUS -> CellMark.Lotus
+        DayStatus.LOTUS -> CellMark.Lotus(enhanced = date in enhanced)
         DayStatus.IN_PROGRESS -> CellMark.Today(met, total)
         DayStatus.MISSED -> CellMark.MissedDot
         DayStatus.NONE, DayStatus.FUTURE -> CellMark.Nothing
