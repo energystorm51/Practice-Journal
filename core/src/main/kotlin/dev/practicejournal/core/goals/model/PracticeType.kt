@@ -6,10 +6,13 @@ package dev.practicejournal.core.goals.model
  *
  * [code] is what the database and exports store. Never change an existing code.
  */
-enum class PracticeType(val code: String) {
+enum class PracticeType(val code: String, val forDailyGoals: Boolean = true) {
     NIANJING("nianjing"),
     XIAOFANGZI("xiaofangzi"),
     BAIHUA("baihua"),
+
+    /** 度人 is for vows only, so it isn't offered for daily goals. */
+    DUREN("duren", forDailyGoals = false),
     ;
 
     companion object {

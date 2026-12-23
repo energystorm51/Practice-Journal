@@ -16,7 +16,7 @@ class PracticeDatabase internal constructor(internal val room: AppDatabase) {
         internal fun open(context: Context, fileName: String): PracticeDatabase =
             PracticeDatabase(
                 Room.databaseBuilder(context, AppDatabase::class.java, fileName)
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build(),
             )
     }

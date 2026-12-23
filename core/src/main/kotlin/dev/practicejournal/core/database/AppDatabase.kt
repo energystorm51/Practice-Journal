@@ -12,6 +12,10 @@ import dev.practicejournal.core.goals.data.GoalEntity
 import dev.practicejournal.core.goals.data.GoalNameEntity
 import dev.practicejournal.core.goals.data.GoalTargetEntity
 import dev.practicejournal.core.reasons.data.ReasonEntity
+import dev.practicejournal.core.vows.data.VowCountEntity
+import dev.practicejournal.core.vows.data.VowDao
+import dev.practicejournal.core.vows.data.VowEntity
+import dev.practicejournal.core.vows.data.VowTermsEntity
 
 /**
  * The one database every feature shares. Every schema change ships with a migration in
@@ -26,8 +30,11 @@ import dev.practicejournal.core.reasons.data.ReasonEntity
         ReasonEntity::class,
         DayReasonEntity::class,
         DayNoteEntity::class,
+        VowEntity::class,
+        VowTermsEntity::class,
+        VowCountEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -35,4 +42,6 @@ internal abstract class AppDatabase : RoomDatabase() {
     abstract fun goalDao(): GoalDao
 
     abstract fun countDao(): CountDao
+
+    abstract fun vowDao(): VowDao
 }

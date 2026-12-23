@@ -64,7 +64,7 @@ fun GoalEditSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.s)) {
                     Text(stringResource(R.string.goals_field_type), style = AppTheme.type.label, color = AppTheme.colors.textSecondary)
                     Row(horizontalArrangement = Arrangement.spacedBy(spacing.s)) {
-                        PracticeType.entries.forEach { type ->
+                        PracticeType.entries.filter { it.forDailyGoals }.forEach { type ->
                             FilterChip(
                                 selected = editor.type == type,
                                 onClick = { onTypeChange(type) },

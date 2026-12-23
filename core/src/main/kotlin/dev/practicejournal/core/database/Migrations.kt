@@ -43,3 +43,25 @@ internal val MIGRATION_2_3 = object : Migration(2, 3) {
         }
     }
 }
+
+/** Version 3 → 4: vows, with their terms and counts, in three new tables. Nothing else changes. */
+internal val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `vow` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`practiceType` TEXT NOT NULL, `name` TEXT, `startDate` TEXT NOT NULL, `checkIn` TEXT NOT NULL, " +
+                "`sortOrder` INTEGER NOT NULL, `closedDate` TEXT, `expiryPromptedFor` TEXT)",
+        )
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `vow_terms` (`vowId` INTEGER NOT NULL, `effectiveFrom` TEXT NOT NULL, " +
+                "`periodsFrom` TEXT NOT NULL, `total` INTEGER NOT NULL, `endDate` TEXT NOT NULL, `anchor` TEXT NOT NULL, " +
+                "PRIMARY KEY(`vowId`, `effectiveFrom`), FOREIGN KEY(`vowId`) REFERENCES `vow`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        )
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `vow_count` (`vowId` INTEGER NOT NULL, `date` TEXT NOT NULL, " +
+                "`count` INTEGER NOT NULL, PRIMARY KEY(`vowId`, `date`), FOREIGN KEY(`vowId`) REFERENCES `vow`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        )
+    }
+}

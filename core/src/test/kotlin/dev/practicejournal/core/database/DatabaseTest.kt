@@ -8,6 +8,10 @@ import dev.practicejournal.core.goals.data.GoalEntity
 import dev.practicejournal.core.goals.model.PracticeType
 import dev.practicejournal.core.testing.date
 import dev.practicejournal.core.testing.fixedToday
+import dev.practicejournal.core.vows.data.VowEntity
+import dev.practicejournal.core.vows.data.VowTermsEntity
+import dev.practicejournal.core.vows.model.Anchor
+import dev.practicejournal.core.vows.model.CheckIn
 import java.io.File
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
@@ -32,14 +36,17 @@ class DatabaseTest {
 
     @After fun close() = db.close()
 
-    @Test fun `a fresh database has all seven tables`() {
+    @Test fun `a fresh database has all ten tables`() {
         val tables = mutableSetOf<String>()
         db.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE type = 'table'").use {
             while (it.moveToNext()) tables += it.getString(0)
         }
         assertTrue(
             tables.toString(),
-            tables.containsAll(listOf("goal", "goal_target", "goal_name", "goal_count", "reason", "day_reason", "day_note")),
+            tables.containsAll(listOf(
+                    "goal", "goal_target", "goal_name", "goal_count", "reason", "day_reason", "day_note",
+                    "vow", "vow_terms", "vow_count",
+                ),),
         )
     }
 
@@ -149,6 +156,54 @@ class DatabaseTest {
             assertEquals(listOf("大悲咒", "21", "7"), listOf(goal.name, "${goal.target}", "${goal.count}"))
         } finally {
             opened.close()
+        }
+    }
+
+    @Test fun `vows store their check-in, anchor and type as codes and read back equal`() = runTest {
+        val start = LocalDate.parse("2026-12-10")
+        val id = db.vowDao().insertVowWithTerms(
+            VowEntity(type = PracticeType.DUREN, name = null, startDate = start, checkIn = CheckIn.MONTH, sortOrder = 0),
+            VowTermsEntity(0, start, start, 100, LocalDate.parse("2027-12-09"), Anchor.END),
+        )
+
+        val vow = db.vowDao().vows().first().single()
+        assertEquals(listOf(PracticeType.DUREN, CheckIn.MONTH), listOf(vow.type, vow.checkIn))
+        assertEquals(Anchor.END, db.vowDao().terms().first().single { it.vowId == id }.anchor)
+        db.openHelper.readableDatabase.query(
+            "SELECT practiceType, checkIn, anchor FROM vow JOIN vow_terms ON vow.id = vow_terms.vowId",
+        ).use {
+            it.moveToFirst()
+            assertEquals(listOf("duren", "month", "end"), listOf(it.getString(0), it.getString(1), it.getString(2)))
+        }
+    }
+
+    @Test fun `version 3 to 4 keeps goals, names, targets and counts and adds empty vow tables`() {
+        migrations.createDatabase(MIGRATION_DB, 3).use {
+            it.execSQL(
+                "INSERT INTO goal (id, practiceType, startDate, deletedDate, sortOrder) VALUES " +
+                    "(1, 'nianjing', '2026-12-01', NULL, 2), (4, 'baihua', '2026-12-02', '2026-12-05', 1)",
+            )
+            it.execSQL("INSERT INTO goal_name (goalId, effectiveFrom, name) VALUES (1, '2026-12-01', '大悲咒'), (4, '2026-12-02', '白话佛法')")
+            it.execSQL("INSERT INTO goal_target (goalId, effectiveFrom, target) VALUES (1, '2026-12-01', 21), (1, '2026-12-08', 30)")
+            it.execSQL("INSERT INTO goal_count (goalId, date, count) VALUES (1, '2026-12-03', 7), (4, '2026-12-04', 1)")
+        }
+
+        val migrated = migrations.runMigrationsAndValidate(MIGRATION_DB, 4, true, MIGRATION_3_4)
+
+        fun rows(sql: String) = mutableListOf<String>().also { out ->
+            migrated.query(sql).use { c ->
+                while (c.moveToNext()) out += (0 until c.columnCount).joinToString(" ") { "${c.getString(it)}" }
+            }
+        }
+        assertEquals(
+            listOf("1 nianjing 2026-12-01 null 2", "4 baihua 2026-12-02 2026-12-05 1"),
+            rows("SELECT id, practiceType, startDate, deletedDate, sortOrder FROM goal ORDER BY id"),
+        )
+        assertEquals(listOf("1 2026-12-01 大悲咒", "4 2026-12-02 白话佛法"), rows("SELECT * FROM goal_name ORDER BY goalId"))
+        assertEquals(listOf("1 2026-12-01 21", "1 2026-12-08 30"), rows("SELECT * FROM goal_target ORDER BY effectiveFrom"))
+        assertEquals(listOf("1 2026-12-03 7", "4 2026-12-04 1"), rows("SELECT * FROM goal_count ORDER BY goalId"))
+        listOf("vow", "vow_terms", "vow_count").forEach { table ->
+            assertEquals(table, listOf("0"), rows("SELECT COUNT(*) FROM $table"))
         }
     }
 
