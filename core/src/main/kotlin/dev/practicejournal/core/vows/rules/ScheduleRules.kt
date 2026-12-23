@@ -14,6 +14,17 @@ internal data class Plan(val periods: List<Period>, val end: LocalDate)
  */
 internal fun plan(checkIn: CheckIn, terms: List<VowTerms>): Plan {
     require(terms.isNotEmpty()) { "a vow needs at least one version of its terms" }
+    val first = terms.first()
+    require(first.effectiveFrom == first.periodsFrom) {
+        "the first terms take effect on ${first.effectiveFrom}, not where their periods begin, ${first.periodsFrom}"
+    }
+    require(first.endDate >= first.periodsFrom) {
+        "end date ${first.endDate} is before the start ${first.periodsFrom}"
+    }
+    require(terms.all { it.effectiveFrom <= it.periodsFrom }) { "terms take effect after their periods begin" }
+    require(terms.zipWithNext().all { (earlier, later) -> earlier.effectiveFrom <= later.effectiveFrom }) {
+        "terms take effect before the ones they follow"
+    }
     val planned = mutableListOf<Period>()
     for (version in terms) {
         planned.removeAll { it.start >= version.periodsFrom }
@@ -26,7 +37,6 @@ internal fun plan(checkIn: CheckIn, terms: List<VowTerms>): Plan {
             "periodsFrom ${version.periodsFrom} doesn't join the plan, which carries on from $joins"
         }
         planned += periods(checkIn, version.anchor, version.periodsFrom, version.endDate)
-        require(planned.isNotEmpty()) { "end date ${version.endDate} is before the start ${version.periodsFrom}" }
     }
     // A deadline moved to before the current period's end still leaves that period whole.
     return Plan(planned, maxOf(terms.last().endDate, planned.last().end))

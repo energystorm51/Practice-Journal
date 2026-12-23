@@ -20,6 +20,7 @@ internal fun endDateOf(start: LocalDate, deadline: Deadline): LocalDate = when (
     }
 }
 
+/** A duration counts its periods on from the start; an end date counts them back from it. */
 internal fun anchorOf(deadline: Deadline): Anchor = when (deadline) {
     is Deadline.Duration -> Anchor.START
     is Deadline.EndDate -> Anchor.END

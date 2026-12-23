@@ -5,10 +5,13 @@ import dev.practicejournal.core.goals.model.GoalLimits.MAX_NAME_LENGTH
 import dev.practicejournal.core.goals.model.GoalProblem
 
 /** A daily target is a whole number from 1 to [MAX_COUNT], or null. */
-internal fun parseTarget(text: String): Int? {
+internal fun parseTarget(text: String): Int? = parseWholeNumber(text, 1..MAX_COUNT)
+
+/** [text] as a whole number in [range], written in digits only, or null. */
+internal fun parseWholeNumber(text: String, range: IntRange): Int? {
     val trimmed = text.trim()
     if (trimmed.isEmpty() || !trimmed.all { it in '0'..'9' }) return null
-    return trimmed.toIntOrNull()?.takeIf { it in 1..MAX_COUNT }
+    return trimmed.toIntOrNull()?.takeIf { it in range }
 }
 
 /** What stops a goal from being saved. The name is trimmed first; two goals may share a name. */

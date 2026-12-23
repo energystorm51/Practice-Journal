@@ -65,6 +65,22 @@ class StatusRulesTest {
         assertNull(completionDay(raised, done))
     }
 
+    @Test fun `a raise waiting for the next period isn't lost when the old total is reached first`() {
+        val raised = vow(terms("2027-01-04", 100), terms("2027-01-18", 200))
+        val counts = mapOf(d("2027-01-12") to 100)
+        assertNull(completionDay(raised, counts))
+        assertEquals(VowStatus.ACTIVE, statusOn("2027-01-20", counts, raised))
+    }
+
+    @Test fun `a total lowered by mistake and put back doesn't complete the vow`() {
+        val restored = vow(
+            terms("2027-01-04", 100),
+            terms("2027-01-11", 10, periodsFrom = "2027-01-18"),
+            terms("2027-01-18", 100),
+        )
+        assertNull(completionDay(restored, mapOf(d("2027-01-11") to 10)))
+    }
+
     @Test fun `expired after the end date`() {
         assertEquals(VowStatus.ACTIVE, statusOn("2027-01-31"))
         assertEquals(VowStatus.EXPIRED, statusOn("2027-02-01"))

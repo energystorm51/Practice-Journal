@@ -18,16 +18,18 @@ internal fun newTerms(
 ): VowTerms {
     if (today < vow.startDate) return VowTerms(vow.startDate, vow.startDate, total, endDate, anchor)
     val current = periodOn(vow.checkIn, plan(vow.checkIn, vow.terms), today)
-    val amount = amounts(vow, counts, today).first { it.period.start == current.start }.amount
-    val met = isMet(amount, periodProgress(current, counts, today))
     val next = current.end.plusDays(1)
+    // Judged without any change already made in this period, so a correction isn't affected by
+    // the mistake it corrects.
+    val before = vow.copy(terms = vow.terms.filterNot { it.periodsFrom == next })
+    val amount = amounts(before, counts, today).first { it.period.start == current.start }.amount
+    val met = isMet(amount, periodProgress(current, counts, today))
     return VowTerms(if (met) next else current.start, next, total, endDate, anchor)
 }
 
 /**
  * [terms] with [new] added. Only the last change made in a period counts, so it takes the place
- * of an earlier one from the same period, unless that one is already in force and [new] waits
- * for the next. Changes from the same period are the ones with the same periodsFrom.
+ * of any earlier one from the same period: those with the same periodsFrom.
  */
 internal fun withTerms(terms: List<VowTerms>, new: VowTerms): List<VowTerms> =
-    terms.filterNot { it.periodsFrom == new.periodsFrom && it.effectiveFrom >= new.effectiveFrom } + new
+    terms.filterNot { it.periodsFrom == new.periodsFrom } + new

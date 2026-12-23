@@ -113,4 +113,20 @@ class ScheduleRulesTest {
             }
         }
     }
+
+    @Test fun `terms can't take effect after their periods begin`() {
+        val late = first.copy(effectiveFrom = d("2027-01-22"), periodsFrom = d("2027-01-21"))
+        assertThrows(IllegalArgumentException::class.java) { plan(CheckIn.MONTH, listOf(first, late)) }
+    }
+
+    @Test fun `terms can't take effect before the ones they follow`() {
+        val second = first.copy(effectiveFrom = d("2027-01-21"), periodsFrom = d("2027-01-21"))
+        val third = first.copy(effectiveFrom = d("2027-01-20"), periodsFrom = d("2027-01-21"))
+        assertThrows(IllegalArgumentException::class.java) { plan(CheckIn.MONTH, listOf(first, second, third)) }
+    }
+
+    @Test fun `the first terms take effect where their periods begin`() {
+        val early = first.copy(effectiveFrom = d("2026-12-20"))
+        assertThrows(IllegalArgumentException::class.java) { plan(CheckIn.MONTH, listOf(early)) }
+    }
 }

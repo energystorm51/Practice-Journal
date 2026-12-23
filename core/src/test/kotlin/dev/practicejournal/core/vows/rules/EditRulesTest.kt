@@ -5,6 +5,7 @@ import dev.practicejournal.core.vows.model.Anchor
 import dev.practicejournal.core.vows.model.CheckIn
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class EditRulesTest {
@@ -69,9 +70,17 @@ class EditRulesTest {
     @Test fun `a second change in a period replaces the first`() {
         val once = vow.with(change("2027-01-05", 200))
         val new = change("2027-01-06", 300, vow = once)
-        assertEquals(listOf(vow.terms.single(), new), withTerms(once.terms, new).takeLast(2))
-        val twice = once.with(change("2027-01-13", 300, vow = once))
-        assertEquals(3, twice.terms.size)
+        assertEquals(listOf(vow.terms.single(), new), withTerms(once.terms, new))
+    }
+
+    @Test fun `a second change is judged as if the first never happened`() {
+        // Lowering the total to 20 makes the first week's 10 enough; the correction doesn't wait.
+        val counts = mapOf(d("2027-01-05") to 10)
+        val mistake = vow.with(change("2027-01-05", 20, counts))
+        val new = change("2027-01-06", 100, counts, vow = mistake)
+        assertEquals(terms("2027-01-04", "2027-01-11", 100), new)
+        assertEquals(listOf(vow.terms.single(), new), withTerms(mistake.terms, new))
+        assertNull(completionDay(mistake.copy(terms = withTerms(mistake.terms, new)), counts))
     }
 
     @Test fun `a change that no longer waits replaces the one that did`() {

@@ -51,6 +51,20 @@ class EstimateRulesTest {
     @Test fun `with no full period the first one's amount is planned`() =
         assertEquals(10, estimate(CheckIn.WEEK, d("2027-01-06"), Deadline.EndDate(d("2027-01-08")), 10).planned)
 
+    @Test fun `the planned amount is what keeping to plan asks`() {
+        listOf(
+            CheckIn.MONTH to Deadline.EndDate(d("2027-06-30")),
+            CheckIn.MONTH to Deadline.Duration(100, DurationUnit.DAY),
+            CheckIn.WEEK to Deadline.EndDate(d("2027-01-31")),
+        ).forEach { (checkIn, deadline) ->
+            val start = d("2026-12-21")
+            val terms = VowTerms(start, start, 100, endDateOf(start, deadline), anchorOf(deadline))
+            val kept = plannedAmounts(vow.copy(startDate = start, checkIn = checkIn, terms = listOf(terms)), emptyMap(), start)
+            val expected = kept.first { !it.period.isPartial }.amount
+            assertEquals(expected, estimate(checkIn, start, deadline, 100).planned)
+        }
+    }
+
     private val vow = VowFacts(
         id = 1,
         type = PracticeType.NIANJING,

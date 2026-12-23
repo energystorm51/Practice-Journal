@@ -50,7 +50,7 @@ private fun walk(
 }
 
 /** How one version of the plan splits what's left. */
-private class Shares(val plan: Plan) {
+internal class Shares(val plan: Plan) {
 
     private val indexByStart = plan.periods.withIndex().associate { (index, period) -> period.start to index }
 
@@ -60,6 +60,9 @@ private class Shares(val plan: Plan) {
         .runningFold(Fraction.of(0)) { sum, period -> sum + period.weight }
         .drop(1)
         .asReversed()
+
+    /** The weight of the whole plan. */
+    val totalWeight: Fraction get() = ahead.first()
 
     fun of(period: Period, left: Long): Long {
         if (period.start > plan.end) return left
