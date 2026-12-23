@@ -1,6 +1,7 @@
 package dev.practicejournal.core.vows.model
 
 import dev.practicejournal.core.goals.model.PracticeType
+import dev.practicejournal.core.vows.rules.isEnhanced
 import dev.practicejournal.core.vows.rules.isMet
 
 /**
@@ -34,3 +35,9 @@ fun VowRow.withCount(count: Int): VowRow {
     val progress = periodProgress + difference
     return copy(count = count, periodProgress = progress, done = done + difference, met = isMet(amount, progress))
 }
+
+/**
+ * Whether a day is enhanced: a [lotus] day on which every vow in [rows], the vows active that
+ * day, is met. Works the same on rows previewed with [withCount] before they're saved.
+ */
+fun isEnhancedDay(lotus: Boolean, rows: List<VowRow>): Boolean = isEnhanced(lotus, rows.map { it.met })

@@ -1,0 +1,26 @@
+package dev.practicejournal.core.vows.model
+
+import dev.practicejournal.core.goals.model.PracticeType
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Whether a day's rows, saved or still being typed, make it enhanced. */
+class VowDayTest {
+
+    private fun row(met: Boolean) = VowRow(
+        id = 1, type = PracticeType.BAIHUA, name = null, checkIn = CheckIn.DAY, count = 0, amount = 1,
+        periodProgress = if (met) 1 else 0, met = met, done = 0, total = 10, expired = false,
+    )
+
+    @Test fun `a lotus with every vow met is enhanced`() = assertTrue(isEnhancedDay(lotus = true, listOf(row(true), row(true))))
+
+    @Test fun `one vow short isn't`() = assertFalse(isEnhancedDay(lotus = true, listOf(row(true), row(false))))
+
+    @Test fun `every vow met without the lotus isn't`() = assertFalse(isEnhancedDay(lotus = false, listOf(row(true))))
+
+    @Test fun `a lotus with no vows isn't`() = assertFalse(isEnhancedDay(lotus = true, emptyList()))
+
+    @Test fun `a typed count that meets the last vow makes it enhanced`() =
+        assertTrue(isEnhancedDay(lotus = true, listOf(row(true), row(false).withCount(1))))
+}

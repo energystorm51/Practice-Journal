@@ -13,6 +13,7 @@ import dev.practicejournal.core.days.model.GoalGroup
 import dev.practicejournal.core.vows.VowsRepository
 import dev.practicejournal.core.vows.model.VowDay
 import dev.practicejournal.core.vows.model.VowRow
+import dev.practicejournal.core.vows.model.isEnhancedDay
 import dev.practicejournal.core.vows.model.withCount
 import dev.practicejournal.navigation.DAY_DATE_ARG
 import java.time.LocalDate
@@ -101,7 +102,7 @@ class DayViewModel(
             val enhanced = if (typed.isEmpty()) {
                 saved.vowDay.enhanced
             } else {
-                day.total > 0 && day.met == day.total && vowRows.isNotEmpty() && vowRows.all { it.met }
+                isEnhancedDay(lotus = day.total > 0 && day.met == day.total, vowRows)
             }
             DayUiState(
                 date = date,

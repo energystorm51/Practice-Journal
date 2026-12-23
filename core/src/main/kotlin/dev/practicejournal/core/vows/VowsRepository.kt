@@ -14,6 +14,7 @@ import dev.practicejournal.core.vows.model.Anchor
 import dev.practicejournal.core.vows.model.CheckIn
 import dev.practicejournal.core.vows.model.Deadline
 import dev.practicejournal.core.vows.model.VowDay
+import dev.practicejournal.core.vows.model.isEnhancedDay
 import dev.practicejournal.core.vows.model.VowDetail
 import dev.practicejournal.core.vows.model.VowEstimate
 import dev.practicejournal.core.vows.model.VowList
@@ -87,7 +88,7 @@ class VowsRepository internal constructor(
     /** The vows to keep on [date], as they stood by the end of it. */
     fun day(date: LocalDate): Flow<VowDay> = combine(vows, days.day(date)) { vows, day ->
         val rows = vows.filter { it.isActiveOn(date) }.inOrder().map { it.row(date) }
-        VowDay(rows, isEnhanced(day.status == DayStatus.LOTUS, rows.map { it.met }))
+        VowDay(rows, isEnhancedDay(day.status == DayStatus.LOTUS, rows))
     }.flowOn(Dispatchers.Default)
 
     /** The days of [month] that were lotus days and kept every vow too. */
