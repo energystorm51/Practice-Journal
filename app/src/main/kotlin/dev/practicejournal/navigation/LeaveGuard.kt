@@ -3,6 +3,8 @@ package dev.practicejournal.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 
 /**
@@ -11,7 +13,10 @@ import androidx.compose.runtime.rememberUpdatedState
  * (and whether) to go.
  */
 class LeaveGuard {
-    private var onLeave: ((go: () -> Unit) -> Unit)? = null
+    private var onLeave: ((go: () -> Unit) -> Unit)? by mutableStateOf(null)
+
+    /** Whether a screen is holding tab switches now, such as while counts are being edited. */
+    val active: Boolean get() = onLeave != null
 
     fun leave(go: () -> Unit) {
         onLeave?.invoke(go) ?: go()

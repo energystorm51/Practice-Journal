@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.practicejournal.R
+import dev.practicejournal.components.ReportSheetOpen
 import dev.practicejournal.core.goals.model.Goal
 import dev.practicejournal.core.goals.model.PracticeType
 import dev.practicejournal.theme.AppTheme
@@ -30,8 +31,13 @@ import dev.practicejournal.theme.textButtonColors
 
 /** 功课: goals grouped by type, each type's goals in the order set by dragging, with + 添加 (spec §4.4). */
 @Composable
-fun GoalsScreen(modifier: Modifier = Modifier, viewModel: GoalsViewModel = viewModel(factory = GoalsViewModel.Factory)) {
+fun GoalsScreen(
+    modifier: Modifier = Modifier,
+    onSheetOpen: (Boolean) -> Unit = {},
+    viewModel: GoalsViewModel = viewModel(factory = GoalsViewModel.Factory),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ReportSheetOpen(state.editor != null || state.confirmDelete != null, onSheetOpen)
 
     GoalsContent(state, onAdd = viewModel::onAdd, onEdit = viewModel::onEdit, onReorder = viewModel::onReorder, modifier = modifier)
 

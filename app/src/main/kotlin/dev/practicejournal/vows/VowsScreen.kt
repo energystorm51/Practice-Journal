@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.practicejournal.R
+import dev.practicejournal.components.ReportSheetOpen
 import dev.practicejournal.core.vows.model.VowSummary
 import dev.practicejournal.theme.AppTheme
 
@@ -125,15 +126,5 @@ private fun AddVowButton(onClick: () -> Unit) {
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(AppTheme.spacing.m),
         )
-    }
-}
-
-/** Tells the app frame while a sheet is open here, so the 已到期 prompt waits rather than stacking on it. */
-@Composable
-internal fun ReportSheetOpen(open: Boolean, onSheetOpen: (Boolean) -> Unit) {
-    val latest by rememberUpdatedState(onSheetOpen)
-    DisposableEffect(open) {
-        latest(open)
-        onDispose { if (open) latest(false) }
     }
 }

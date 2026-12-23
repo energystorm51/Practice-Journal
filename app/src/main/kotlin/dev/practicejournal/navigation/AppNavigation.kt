@@ -52,10 +52,12 @@ fun AppNavigation(
     navController: NavHostController = rememberNavController(),
 ) {
     val leaveGuard = remember { LeaveGuard() }
-    // The 已到期 prompt waits while the reminder guide or a vow sheet is open, instead of stacking on it.
+    // The 已到期 prompt waits while the reminder guide, a sheet or dialog, or an edit of counts is
+    // open, instead of stacking on it or interrupting the edit.
     val guide: ReminderGuideViewModel = viewModel(factory = ReminderGuideViewModel.Factory)
     val guideState by guide.state.collectAsStateWithLifecycle()
     var vowSheetOpen by remember { mutableStateOf(false) }
+    var goalsSheetOpen by remember { mutableStateOf(false) }
     LaunchedEffect(openToday) {
         // Through the leave guard, so unsaved counts on another day ask 放弃修改？ first.
         openToday.collect { leaveGuard.leave { goToToday(navController) } }
@@ -86,7 +88,7 @@ fun AppNavigation(
                     )
                 }
             }
-            composable(Tab.Goals.route) { GoalsScreen() }
+            composable(Tab.Goals.route) { GoalsScreen(onSheetOpen = { goalsSheetOpen = it }) }
             navigation(startDestination = VOWS_LIST_ROUTE, route = Tab.Vows.route) {
                 composable(VOWS_LIST_ROUTE) {
                     VowsScreen(
@@ -106,7 +108,7 @@ fun AppNavigation(
         }
     }
     ReminderGuide(guide)
-    VowExpiredPrompt(blocked = guideState.show || vowSheetOpen)
+    VowExpiredPrompt(blocked = guideState.show || vowSheetOpen || goalsSheetOpen || leaveGuard.active)
 }
 
 @Composable
