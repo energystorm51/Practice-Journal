@@ -2,12 +2,12 @@ package dev.practicejournal.vows
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import dev.practicejournal.R
 import dev.practicejournal.components.dateNumeric
 import dev.practicejournal.components.unitRes
@@ -36,7 +37,7 @@ import dev.practicejournal.components.vowName
 /**
  * An active vow in 许愿: its name and end date, a bar of everything done against the total, and
  * the current period's progress. Once past its end date the period gives way to 延期 and 结束.
- * [trailing] sits at the end of the top row.
+ * [handle] sits at the card's top right, outside the area a tap opens the vow from.
  */
 @Composable
 internal fun VowCard(
@@ -45,53 +46,60 @@ internal fun VowCard(
     onExtend: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    trailing: @Composable RowScope.() -> Unit = {},
+    handle: (@Composable () -> Unit)? = null,
 ) {
     val spacing = AppTheme.spacing
     Surface(
-        onClick = onClick,
         shape = AppTheme.shapes.card,
         color = AppTheme.colors.surface,
         border = BorderStroke(DividerDefaults.Thickness, AppTheme.colors.border),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(spacing.l), verticalArrangement = Arrangement.spacedBy(spacing.s)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    vowName(vow),
-                    style = AppTheme.type.body,
-                    color = AppTheme.colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(end = spacing.s),
-                )
-                VowDates(vow)
-                trailing()
-            }
-            ProgressBar(fraction = if (vow.total > 0) vow.done.toFloat() / vow.total else 0f)
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.s), verticalAlignment = Alignment.CenterVertically) {
-                val unit = stringResource(vow.type.unitRes)
-                Text(
-                    stringResource(R.string.vows_total_progress, vow.done, vow.total, unit),
-                    style = AppTheme.type.label,
-                    color = AppTheme.colors.textSecondary,
-                    modifier = Modifier.weight(1f),
-                )
-                if (vow.status == VowStatus.EXPIRED) {
-                    ExpiredActions(onExtend, onClose)
-                } else vow.current?.let { current ->
-                    val period = stringResource(vow.checkIn.periodRes)
+        Row {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clickable(onClick = onClick)
+                    .padding(start = spacing.l, top = spacing.l, bottom = spacing.l, end = if (handle == null) spacing.l else 0.dp),
+                verticalArrangement = Arrangement.spacedBy(spacing.s),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        if (current.amount == 0) {
-                            stringResource(R.string.vows_period_none, period)
-                        } else {
-                            stringResource(R.string.vows_period_progress, period, current.progress, current.amount, unit)
-                        },
+                        vowName(vow),
+                        style = AppTheme.type.body,
+                        color = AppTheme.colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(end = spacing.s),
+                    )
+                    VowDates(vow)
+                }
+                ProgressBar(fraction = if (vow.total > 0) vow.done.toFloat() / vow.total else 0f)
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.s), verticalAlignment = Alignment.CenterVertically) {
+                    val unit = stringResource(vow.type.unitRes)
+                    Text(
+                        stringResource(R.string.vows_total_progress, vow.done, vow.total, unit),
                         style = AppTheme.type.label,
                         color = AppTheme.colors.textSecondary,
+                        modifier = Modifier.weight(1f),
                     )
+                    if (vow.status == VowStatus.EXPIRED) {
+                        ExpiredActions(onExtend, onClose)
+                    } else vow.current?.let { current ->
+                        val period = stringResource(vow.checkIn.periodRes)
+                        Text(
+                            if (current.amount == 0) {
+                                stringResource(R.string.vows_period_none, period)
+                            } else {
+                                stringResource(R.string.vows_period_progress, period, current.progress, current.amount, unit)
+                            },
+                            style = AppTheme.type.label,
+                            color = AppTheme.colors.textSecondary,
+                        )
+                    }
                 }
             }
+            handle?.invoke()
         }
     }
 }
