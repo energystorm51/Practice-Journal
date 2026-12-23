@@ -2,7 +2,9 @@
 
 功课本 (practice-journal) is a personal, offline Android app for tracking daily recitation and practice goals. It has one user and one phone (a Redmi with Android 16 and HyperOS).
 
-The source of truth for behaviour is [`docs/superpowers/specs/2026-12-07-practice-journal-design.md`](docs/superpowers/specs/2026-12-07-practice-journal-design.md). Read the relevant section before changing behaviour. If a request conflicts with the spec, ask the user first, then update the spec in the same change.
+[`docs/superpowers/specs/2026-12-07-practice-journal-design.md`](docs/superpowers/specs/2026-12-07-practice-journal-design.md) is the original design spec. It's kept as a historical reference and is out of date in places; it's no longer the source of truth. Behaviour is defined by this file, the code and its tests. When a request changes behaviour, ask the user if anything is unclear, and update this file if one of its rules changes.
+
+Specs and plans written during discovery are never committed, and code and comments never refer to them. A comment explains its rule itself.
 
 ## Commands
 
@@ -27,7 +29,7 @@ There are two Gradle modules: `app/` (`:app`) depends on `core/` (`:core`), neve
 
 ```
 core/…/core/
-  goals/ days/ weeks/ reasons/ settings/ reminders/ lunar/
+  goals/ days/ vows/ weeks/ reasons/ settings/ reminders/ lunar/
     <Feature>Repository.kt   the public "server" the screens call
     model/                   plain data classes and codes (public)
     rules/                   pure Kotlin business rules (internal)
@@ -36,7 +38,7 @@ core/…/core/
   database/     the one Room database and its migrations (internal), opened by app through PracticeDatabase
   Today.kt      today: Flow<LocalDate>, built on java.time.Clock
 app/…/
-  calendar/ day/ weekly/ goals/ settings/ catchup/ wisdom/   one folder per screen: Screen, ViewModel, its own components
+  calendar/ day/ vows/ weekly/ goals/ settings/ catchup/ wisdom/   one folder per screen: Screen, ViewModel, its own components
   notify/       alarms, receivers, notifications
   navigation/   tabs and routes
   components/   components used by two or more features
@@ -82,6 +84,11 @@ app/…/
 - **Any past day can be edited.**
 - **Streak:** the consecutive lotus days back from yesterday, plus today if it's already a lotus.
 - **Weeks run Monday to Sunday.** The day ends at 00:00.
+- **Vows (许愿)** are long-term goals: a practice type (念经, 小房子, 白话佛法, or 度人 in 位, which is for vows only), an optional name, a total, a start, a deadline (a duration or an end date) and a check-in period (每天, 每周 or 每月). Only the vow, the history of its total and end date (`vow_terms`) and its daily counts are stored; everything else is worked out in `vows/rules/`.
+- **Vow periods** are anchored to the vow, not the calendar: forward from the start when the deadline is a duration, back from the end date when it's a date. Months are added to the original date, so a missing day falls back to the month's last day. A partial period weighs its days ÷ the full period's days; a full period weighs 1.
+- **A vow period's amount** is fixed when the period starts: what's left × its weight ÷ the weights still to come, rounded to the nearest whole number (0.5 up). The last period, and every period after the end date, asks for everything left.
+- **The enhanced lotus** (gold rays) is a lotus day on which at least one vow is active and every active vow has met its period amount by that day. The streak and 本月圆满 count lotus days only. Vows never change reminders.
+- **Editing a vow** (name, total, end date) applies to the current period, or from the next if the current one is already met. Periods already started keep their dates and past periods keep their amounts. Vows are closed like goals are deleted, never removed.
 - **Reasons** are stored per day as `{reasonId, label}` label snapshots. The weekly report groups by the stored label, so a renamed reason counts as a separate cause. A hidden reason disappears from the picker only. A missed day that becomes a lotus keeps its reasons, but they're hidden.
 - **Reminders:** the first time and the interval in hours come from settings (default 08:00, every 4 h). They repeat until before midnight, and only while today is incomplete. The catch-up prompt rides on the first reminder. Exact alarms use `USE_EXACT_ALARM` (no prompt, no fallback). Re-arm the alarms after a reboot, an app update, a time or timezone change, any settings change and an import.
 
@@ -97,7 +104,7 @@ app/…/
 
 The app is built in stages (spec §10). Each stage ends with a signed APK that installs over the last one. Build only the current stage.
 
-0. Setup · 1. Daily loop · 2. Reminders · 3. Export and import (0.3.0, completes v1: the core) · 4. Long-term goals (discovery first: its own spec, written right after v1; don't build it before then) · 5. Reasons · 6. Weekly report · 7. Lunar and wisdom
+0. Setup · 1. Daily loop · 2. Reminders · 4. Vows (许愿, long-term goals, 0.3.0, built before Stage 3) · 3. Export and import (completes v1: the core; the export includes the vow tables) · 5. Reasons · 6. Weekly report · 7. Lunar and wisdom
 
 Goal reordering goes out between Stages 1 and 2, and the theme choice is part of Stage 2's 设置. Stage 3 also adds the app icon and a security review.
 
@@ -107,7 +114,7 @@ Goal reordering goes out between Stages 1 and 2, and the theme choice is part of
   - **PATCH:** fixes and improvements to what's already there, such as layout, wording or how an existing screen behaves.
   - **MINOR:** something new to use, such as a new screen, setting or notification, or a finished stage. Existing data and exports keep working.
   - **MAJOR:** an old export can't be imported, a core rule changes how past days read, or a feature is removed. Ask the user before making a change that needs a major bump.
-  - Stages aren't tied to version numbers. Finishing a stage is a **minor** release, Stage 3 (v1) included (0.3.0). **Only a breaking change bumps the major version**, never a milestone.
+  - Stages aren't tied to version numbers. Finishing a stage is a **minor** release, Stage 3 (v1) included. **Only a breaking change bumps the major version**, never a milestone.
 - **The changelog lists commits**, one bullet each: `- Commit message ([abc1234](https://github.com/energystorm51/practice-journal/commit/<full hash>))`, under `Added`, `Changed`, `Fixed` or `Removed`. Only commits that change what the user sees or uses are listed; tests, refactors, docs, build setup and release commits are left out. So write the subject of a user-visible commit for the user, since it becomes the changelog line.
 - **Changelog lines are written only at release time,** from `git log <last tag>..HEAD`, because a commit can't link to its own hash. Feature commits don't touch the changelog.
 - **To release:**
