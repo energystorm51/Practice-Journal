@@ -246,8 +246,25 @@ class VowsRepositoryWritesTest {
         assertNull(row(kept).name)
         assertEquals(1, termsOf(kept).size)
         assertEquals(date("12-11"), row(kept).closedDate)
-        assertFalse(vows.reorder(listOf(other, kept)))
-        assertTrue(vows.reorder(listOf(other)))
+        assertFalse(vows.reorder(NIANJING, listOf(other, kept)))
+        assertTrue(vows.reorder(NIANJING, listOf(other)))
+    }
+
+    @Test fun `reordering moves vows within their type and keeps the other types' order`() = runTest {
+        val a = create("12-01", days(31), "31", CheckIn.DAY)
+        assertEquals(emptySet<VowProblem>(), vows.create(DUREN, "", "5", date("12-01"), days(31), CheckIn.DAY))
+        val duren = db.vowDao().vows().first().maxOf { it.id }
+        val b = create("12-01", days(31), "31", CheckIn.DAY)
+        val c = create("12-01", days(31), "31", CheckIn.DAY)
+
+        assertFalse("another type's vow", vows.reorder(NIANJING, listOf(c, duren, a, b)))
+        assertTrue(vows.reorder(NIANJING, listOf(c, a, b)))
+        assertEquals(listOf(c, duren, a, b), vows.list.first().active.map { it.id })
+        assertTrue(vows.reorder(DUREN, listOf(duren)))
+        assertEquals(listOf(c, duren, a, b), vows.list.first().active.map { it.id })
+
+        val d = create("12-01", days(31), "31", CheckIn.DAY)
+        assertEquals("a new vow goes last", d, vows.list.first().active.last().id)
     }
 
     @Test fun `reordering takes exactly the active vows`() = runTest {
@@ -256,11 +273,11 @@ class VowsRepositoryWritesTest {
         val closed = create("12-01", days(31), "31", CheckIn.DAY)
         vows.close(closed)
 
-        assertFalse(vows.reorder(listOf(b, a, closed)))
-        assertFalse(vows.reorder(listOf(b)))
+        assertFalse(vows.reorder(NIANJING, listOf(b, a, closed)))
+        assertFalse(vows.reorder(NIANJING, listOf(b)))
         assertEquals(listOf(a, b), vows.list.first().active.map { it.id })
 
-        assertTrue(vows.reorder(listOf(b, a)))
+        assertTrue(vows.reorder(NIANJING, listOf(b, a)))
         assertEquals(listOf(b, a), vows.list.first().active.map { it.id })
     }
 

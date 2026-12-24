@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.practicejournal.PracticeJournalApp
+import dev.practicejournal.core.goals.model.PracticeType
 import dev.practicejournal.core.vows.VowsRepository
 import dev.practicejournal.core.vows.model.VowSummary
 import java.time.LocalDate
@@ -21,6 +22,8 @@ import kotlinx.coroutines.launch
 data class VowsUiState(
     val loading: Boolean = true,
     val active: List<VowSummary> = emptyList(),
+    /** [active] grouped by type, as the page draws them. */
+    val groups: List<VowGroup> = emptyList(),
     val finished: List<VowSummary> = emptyList(),
     /** The vow 结束 was tapped on, waiting for the user to confirm. */
     val confirmClose: Long? = null,
@@ -38,12 +41,12 @@ class VowsViewModel(private val vows: VowsRepository, today: Flow<LocalDate>) : 
     val sheet = VowSheetState(vows, today, viewModelScope)
 
     val state: StateFlow<VowsUiState> = combine(vows.list, confirmClose, sheet.form) { list, confirm, form ->
-        VowsUiState(loading = false, active = list.active, finished = list.finished, confirmClose = confirm, sheet = form)
+        VowsUiState(loading = false, active = list.active, groups = vowGroups(list.active), finished = list.finished, confirmClose = confirm, sheet = form)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VowsUiState())
 
     /** The active vows after a drag. */
-    fun onReorder(orderedIds: List<Long>) {
-        viewModelScope.launch { vows.reorder(orderedIds) }
+    fun onReorder(type: PracticeType, orderedIds: List<Long>) {
+        viewModelScope.launch { vows.reorder(type, orderedIds) }
     }
 
     fun onClose(id: Long) {

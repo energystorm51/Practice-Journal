@@ -228,11 +228,14 @@ class VowsRepository internal constructor(
         vowDao.setClosedDate(id, closingDate(today, vowDao.count(id, today) ?: 0))
     }
 
-    /** Puts the active vows in [orderedIds] order. False, and nothing changed, unless it's exactly them. */
-    suspend fun reorder(orderedIds: List<Long>): Boolean {
+    /**
+     * Puts the active vows of [type] in [orderedIds] order, among the places they already hold,
+     * so other types keep theirs. False, and nothing changed, unless it's exactly them.
+     */
+    suspend fun reorder(type: PracticeType, orderedIds: List<Long>): Boolean {
         val today = today.first()
         val places = vows.first()
-            .filter { it.isOnList(today) }
+            .filter { it.vow.type == type && it.isOnList(today) }
             .associate { it.vow.id to it.vow.sortOrder }
         val reordered = reorderedPlaces(places, orderedIds) ?: return false
         vowDao.setSortOrders(reordered)

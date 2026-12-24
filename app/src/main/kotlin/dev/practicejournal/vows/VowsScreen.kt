@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.practicejournal.R
 import dev.practicejournal.components.ReportSheetOpen
+import dev.practicejournal.core.goals.model.PracticeType
 import dev.practicejournal.core.vows.model.VowSummary
 import dev.practicejournal.theme.AppTheme
 
@@ -61,7 +62,7 @@ private fun VowsContent(
     state: VowsUiState,
     onOpen: (Long) -> Unit,
     onAdd: () -> Unit,
-    onReorder: (List<Long>) -> Unit,
+    onReorder: (PracticeType, List<Long>) -> Unit,
     onExtend: (VowSummary) -> Unit,
     onClose: (Long) -> Unit,
     modifier: Modifier = Modifier,
@@ -81,7 +82,7 @@ private fun VowsContent(
         )
         if (state.loading) return@Column
         // Each card brings its own gap below it.
-        ActiveVows(state.active, onOpen = onOpen, onReorder = onReorder, onExtend = onExtend, onClose = onClose)
+        ActiveVows(state.groups, onOpen = onOpen, onReorder = onReorder, onExtend = onExtend, onClose = onClose)
         if (state.isEmpty) {
             Text(
                 stringResource(R.string.vows_empty),

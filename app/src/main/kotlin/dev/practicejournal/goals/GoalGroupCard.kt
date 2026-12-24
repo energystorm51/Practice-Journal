@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import dev.practicejournal.R
 import dev.practicejournal.components.DragHandle
 import dev.practicejournal.components.dragItem
-import dev.practicejournal.components.nameRes
+import dev.practicejournal.components.TypeGroupHeader
 import dev.practicejournal.components.rememberDragOrder
 import dev.practicejournal.components.unitRes
 import dev.practicejournal.core.goals.model.Goal
@@ -48,12 +48,7 @@ internal fun GoalGroupCard(
 ) {
     val drag = rememberDragOrder(group.goals, idOf = { it.id }, onReorder = { ids -> onReorder(group.type, ids) })
     Column {
-        Text(
-            stringResource(group.type.nameRes),
-            style = AppTheme.type.label,
-            color = AppTheme.colors.textSecondary,
-            modifier = Modifier.padding(bottom = AppTheme.spacing.s),
-        )
+        TypeGroupHeader(group.type)
         Surface(
             shape = AppTheme.shapes.card,
             color = AppTheme.colors.surface,
