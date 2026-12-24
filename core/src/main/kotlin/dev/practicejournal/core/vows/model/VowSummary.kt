@@ -21,6 +21,9 @@ data class VowSummary(
     val latestCarriedOver: Int,
     val latestEndDate: LocalDate?,
     val latestPeriodAmount: Int?, // a vow with no end date's fixed amount per period; null when none is set
+    // When a vow with no end date and an amount per period should be complete if each period gets its
+    // amount from today; null otherwise, and once it's finished or its total is reached.
+    val estimatedCompletion: LocalDate?,
     val anchor: Anchor,
 ) {
     /** Made with no end date: never expires, and completes when 累计 reaches the total. */

@@ -308,7 +308,7 @@ private fun DeadlineSection(form: VowForm, problems: Set<VowProblem>, sheet: Vow
     }
 }
 
-/** 每期数量: optional for a vow with no end date, a fixed amount each check-in period. */
+/** 每期数量: optional for a vow with no end date, a fixed amount each check-in period, with when it comes to the total. */
 @Composable
 private fun PeriodAmountField(form: VowForm, problems: Set<VowProblem>, sheet: VowSheetState) {
     val wrong = VowProblem.PERIOD_AMOUNT_INVALID in problems
@@ -326,6 +326,7 @@ private fun PeriodAmountField(form: VowForm, problems: Set<VowProblem>, sheet: V
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         modifier = Modifier.fillMaxWidth(),
     )
+    form.shownCompletion?.let { Caption(stringResource(R.string.vows_estimated_completion, dateNumeric(it))) }
 }
 
 /** 天 / 周 / 月 / 年, picked from a menu. */

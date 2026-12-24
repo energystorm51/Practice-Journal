@@ -27,6 +27,9 @@ import dev.practicejournal.core.vows.rules.amounts
 import dev.practicejournal.core.vows.rules.anchorOf
 import dev.practicejournal.core.vows.rules.closingDate
 import dev.practicejournal.core.vows.rules.endDateOf
+import dev.practicejournal.core.vows.rules.VowFacts
+import dev.practicejournal.core.vows.rules.VowTerms
+import dev.practicejournal.core.vows.rules.estimatedCompletion as estimatedCompletionOf
 import dev.practicejournal.core.vows.rules.estimate as estimateOf
 import dev.practicejournal.core.vows.rules.isEnhanced
 import dev.practicejournal.core.vows.rules.newTerms
@@ -157,6 +160,39 @@ class VowsRepository internal constructor(
         val carried = parseCarried(carriedText)!!
         // A long daily vow has hundreds of periods to share the total across.
         return withContext(workContext) { estimateOf(checkIn, start, deadline, total, carried) }
+    }
+
+    /**
+     * When a vow with no end date should be complete if each period gets the [periodAmountText]
+     * typed: a new one when [id] is null, or that vow with its records so far and the change typed
+     * into its edit sheet. Null while what's typed can't be saved or sets no amount.
+     */
+    suspend fun estimatedCompletion(
+        id: Long?,
+        checkIn: CheckIn,
+        start: LocalDate,
+        totalText: String,
+        carriedText: String,
+        periodAmountText: String,
+    ): LocalDate? {
+        if (vowProblems(PracticeType.NIANJING, "", totalText, carriedText, start, null, periodAmountText).isNotEmpty()) return null
+        val amount = parsePeriodAmount(periodAmountText) ?: return null
+        val total = parseTotal(totalText)!!
+        val carried = parseCarried(carriedText)!!
+        val today = today.first()
+        val work = id?.let { workNow(it) ?: return null }
+        if (work != null && !work.openEnded) return null
+        return withContext(workContext) {
+            if (work == null) {
+                val terms = VowTerms(start, start, total, null, Anchor.START, carried, amount)
+                val vow = VowFacts(0, PracticeType.NIANJING, null, start, checkIn, 0, null, null, listOf(terms))
+                estimatedCompletionOf(vow, emptyMap(), today)
+            } else {
+                val vow = work.vow
+                val changed = newTerms(vow, work.counts, today, total, null, Anchor.START, carried, amount)
+                estimatedCompletionOf(vow.copy(terms = withTerms(vow.terms, changed)), work.counts, today)
+            }
+        }
     }
 
     /**

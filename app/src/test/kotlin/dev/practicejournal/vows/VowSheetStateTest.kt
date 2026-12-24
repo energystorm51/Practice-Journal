@@ -272,6 +272,35 @@ class VowSheetStateTest {
         assertNull(vows.list.first().active.single().latestPeriodAmount)
     }
 
+    @Test fun `with an amount per period the sheet estimates when the vow will be complete`() = withSheet { sheet ->
+        sheet.openCreate()
+        sheet.opened()
+        sheet.onTotalChange("50")
+        sheet.onHasDeadlineChange(false)
+        sheet.onCheckInChange(CheckIn.WEEK)
+        advanceUntilIdle()
+        assertNull("no amount, no estimate", sheet.form.value!!.shownCompletion)
+        sheet.onPeriodAmountChange("15")
+        advanceUntilIdle()
+        assertEquals("15, 15, 15, then 5, weeks from Wednesday", LocalDate.of(2027, 1, 19), sheet.form.value!!.shownCompletion)
+        sheet.onPeriodAmountChange("51")
+        advanceUntilIdle()
+        assertNull("hidden while it can't be saved", sheet.form.value!!.shownCompletion)
+    }
+
+    @Test fun `editing estimates from the vow's progress and the change typed`() = withSheet { sheet ->
+        vows.create(PracticeType.BAIHUA, "", "100", today.minusDays(5), null, CheckIn.WEEK, periodAmountText = "15")
+        val id = vows.list.first().active.single().id
+        sheet.openEdit(vows.list.first().active.single())
+        sheet.opened()
+        advanceUntilIdle()
+        assertEquals("seven weeks from Friday 12-18", LocalDate.of(2027, 2, 4), sheet.form.value!!.shownCompletion)
+        sheet.onPeriodAmountChange("50")
+        advanceUntilIdle()
+        assertEquals(LocalDate.of(2026, 12, 31), sheet.form.value!!.shownCompletion)
+        assertEquals(id, sheet.form.value!!.vowId)
+    }
+
     @Test fun `editing starts from the latest total and end date`() = withSheet { sheet ->
         val vow = savedVow()
         sheet.openEdit(vow)

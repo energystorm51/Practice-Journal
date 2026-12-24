@@ -26,6 +26,16 @@ data class EstimateInput(
     val carriedText: String,
 )
 
+/** What the estimated completion of a vow with no end date is worked out from; null [vowId] for a new vow. */
+data class CompletionInput(
+    val vowId: Long?,
+    val checkIn: CheckIn,
+    val start: LocalDate,
+    val totalText: String,
+    val carriedText: String,
+    val periodAmountText: String,
+)
+
 /** The vow sheet as typed so far. */
 data class VowForm(
     val mode: VowSheetMode,
@@ -57,6 +67,8 @@ data class VowForm(
     val hasDeadline: Boolean = true,
     /** 每期数量: a vow with no end date's fixed amount per period. Blank for none, which just records. */
     val periodAmountText: String = "",
+    /** When a vow with no end date should be complete at its amount per period, as last worked out. */
+    val completion: LocalDate? = null,
 ) {
     /** 已完成 as a number, 0 while blank or not a number. */
     val carried: Int get() = carriedText.trim().toIntOrNull() ?: 0
@@ -74,6 +86,17 @@ data class VowForm(
     /** What the estimate needs; null with no end date, which has no amounts to estimate. */
     val estimateInput: EstimateInput?
         get() = deadline?.let { EstimateInput(checkIn, countFrom, it, totalText, carriedText) }
+
+    /** What the estimated completion needs: only a vow with no end date that sets an amount per period. */
+    val completionInput: CompletionInput?
+        get() = if (hasDeadline || mode == VowSheetMode.EXTEND || periodAmountText.isBlank()) {
+            null
+        } else {
+            CompletionInput(vowId, checkIn, start, totalText, carriedText, periodAmountText)
+        }
+
+    /** The estimated completion, while what's typed is valid; it may trail the typing by a moment. */
+    val shownCompletion: LocalDate? get() = completion.takeIf { problems.isEmpty() && completionInput != null }
 
     /** Problems worth showing: a box nobody has typed in yet isn't marked wrong. */
     val shownProblems: Set<VowProblem>

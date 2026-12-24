@@ -449,6 +449,36 @@ class VowsRepositoryWritesTest {
         assertEquals(listOf<Any?>(10, true), summary(id).current!!.let { listOf(it.amount, it.met) })
     }
 
+    @Test fun `a vow with no end date and an amount per period has an estimated completion`() = runTest {
+        vows.create(NIANJING, "", "50", date("12-07"), null, CheckIn.WEEK, periodAmountText = "15")
+        val id = db.vowDao().vows().first().single().id
+        count(id, "12-08", 4)
+        assertEquals("15 a week, then the 5 left", LocalDate.of(2027, 1, 3), summary(id).estimatedCompletion)
+
+        vows.create(NIANJING, "", "50", date("12-07"), null, CheckIn.WEEK)
+        val plain = db.vowDao().vows().first().maxOf { it.id }
+        assertNull(summary(plain).estimatedCompletion)
+        assertNull(summary(create("12-07", weeks(4), "40")).estimatedCompletion)
+    }
+
+    @Test fun `the sheet's estimated completion uses what's typed, and a vow's real progress when editing`() = runTest {
+        assertEquals(
+            LocalDate.of(2027, 1, 3),
+            vows.estimatedCompletion(null, CheckIn.WEEK, date("12-07"), "50", "", "15"),
+        )
+        assertNull(vows.estimatedCompletion(null, CheckIn.WEEK, date("12-07"), "50", "", ""))
+        assertNull(vows.estimatedCompletion(null, CheckIn.WEEK, date("12-07"), "50", "", "51"))
+
+        vows.create(NIANJING, "", "50", date("12-07"), null, CheckIn.WEEK, periodAmountText = "15")
+        val id = db.vowDao().vows().first().single().id
+        count(id, "12-08", 4)
+        assertEquals(
+            "this week isn't met yet, so 25 applies now",
+            date("12-20"),
+            vows.estimatedCompletion(id, CheckIn.WEEK, date("12-07"), "50", "", "25"),
+        )
+    }
+
     @Test fun `a vow can start with 已完成 carried over, counted in what's done`() = runTest {
         assertEquals(
             setOf(VowProblem.CARRIED_INVALID),

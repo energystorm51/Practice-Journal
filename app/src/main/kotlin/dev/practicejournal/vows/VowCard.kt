@@ -123,15 +123,21 @@ private fun ExpiredActions(onExtend: () -> Unit, onClose: () -> Unit) {
 
 /**
  * The end date and days left; the start date before it starts; 已到期 once past the end. A vow
- * with no end date shows the day it started from.
+ * with no end date shows when it should be complete if it has an amount per period, else the day it started from.
  */
 @Composable
 private fun VowDates(vow: VowSummary) {
     val end = vow.endDate
     val daysLeft = vow.daysLeft
+    val completion = vow.estimatedCompletion
     when {
+        // No end date: when it should be complete if it has an amount per period, else when it started.
         end == null || daysLeft == null -> Text(
-            stringResource(R.string.vows_open_since, dateNumeric(vow.startDate)),
+            if (completion != null) {
+                stringResource(R.string.vows_estimated_completion, dateNumeric(completion))
+            } else {
+                stringResource(R.string.vows_open_since, dateNumeric(vow.startDate))
+            },
             style = AppTheme.type.label,
             color = AppTheme.colors.textSecondary,
         )

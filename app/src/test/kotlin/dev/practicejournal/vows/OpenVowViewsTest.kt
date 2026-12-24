@@ -30,7 +30,7 @@ class OpenVowViewsTest {
         id = 1, type = PracticeType.BAIHUA, name = "白话", total = 100, done = 30, startDate = start, endDate = null,
         daysLeft = null, checkIn = CheckIn.WEEK, status = VowStatus.ACTIVE,
         current = CurrentPeriod(start.plusDays(21), start.plusDays(27), amount = null, progress = 12, met = false),
-        latestTotal = 100, latestCarriedOver = 0, latestEndDate = null, latestPeriodAmount = null, anchor = Anchor.START,
+        latestTotal = 100, latestCarriedOver = 0, latestEndDate = null, latestPeriodAmount = null, estimatedCompletion = null, anchor = Anchor.START,
     )
 
     @Test fun `the card shows the start and the period's count`() {
@@ -82,5 +82,12 @@ class OpenVowViewsTest {
         compose.setContent { AppTheme { androidx.compose.foundation.layout.Column { VowConfirm(form, onBack = {}, onCommit = {}) } } }
         compose.onNodeWithText("每周 20 篇").assertExists()
         compose.onNodeWithText("每期固定数量，记录到总数即圆满。").assertExists()
+    }
+
+    @Test fun `with an amount per period the card shows when it should be complete instead of its start`() {
+        val withAmount = open.copy(latestPeriodAmount = 20, estimatedCompletion = LocalDate.of(2027, 5, 3))
+        compose.setContent { AppTheme { VowCard(withAmount, onClick = {}, onExtend = {}, onClose = {}) } }
+        compose.onNodeWithText("预计 2027-05-03 圆满").assertExists()
+        compose.onNodeWithText("起", substring = true).assertDoesNotExist()
     }
 }

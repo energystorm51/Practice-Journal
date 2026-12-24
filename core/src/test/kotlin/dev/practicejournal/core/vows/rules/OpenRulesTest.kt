@@ -56,4 +56,42 @@ class OpenRulesTest {
         val added = VowTerms(d("2027-01-13"), d("2027-01-20"), 50, null, Anchor.START, 10, 5)
         assertEquals("added in the second week", 5, openAmount(vow(null, added), emptyMap(), week2))
     }
+
+    // Estimates for the same vow: 40 still to record, 15 a week, weeks Wednesday to Tuesday.
+    private fun estimate(today: String, counts: Map<String, Int> = emptyMap(), vow: VowFacts = vow(15)) =
+        estimatedCompletion(vow, counts.mapKeys { d(it.key) }, d(today))
+
+    @Test fun `kept to plan, the vow is complete at the end of the week that reaches its total`() =
+        assertEquals("15, 15, then the 10 left", d("2027-01-26"), estimate("2027-01-07"))
+
+    @Test fun `behind, the rest is spread over the weeks to come`() =
+        assertEquals("5 so far, 15 this week, then 15 and 5", d("2027-02-02"), estimate("2027-01-14", mapOf("2027-01-07" to 5)))
+
+    @Test fun `ahead this week, what's recorded counts in full`() {
+        assertEquals(d("2027-01-19"), estimate("2027-01-07", mapOf("2027-01-07" to 30)))
+        assertEquals(d("2027-01-19"), estimate("2027-01-07", mapOf("2027-01-07" to 25)))
+    }
+
+    @Test fun `an amount changed from next week is used from then`() {
+        val later = VowTerms(d("2027-01-13"), d("2027-01-13"), 50, null, Anchor.START, 10, 5)
+        assertEquals("15 this week, then 5 a week for 25", d("2027-02-16"), estimate("2027-01-07", vow = vow(15, later)))
+    }
+
+    @Test fun `before the start, the estimate counts from the start`() =
+        assertEquals(d("2027-01-26"), estimate("2027-01-01"))
+
+    @Test fun `months are counted from the original day`() {
+        val monthly = vow(10).copy(
+            startDate = d("2027-01-31"), checkIn = CheckIn.MONTH,
+            terms = listOf(VowTerms(d("2027-01-31"), d("2027-01-31"), 30, null, Anchor.START, 0, 10)),
+        )
+        assertEquals(d("2027-04-29"), estimate("2027-01-31", vow = monthly))
+    }
+
+    @Test fun `no estimate once complete, with no amount, or with an end date`() {
+        assertNull(estimate("2027-01-07", mapOf("2027-01-07" to 40)))
+        assertNull(estimate("2027-01-07", vow = vow(null)))
+        val dated = vow(15).copy(terms = listOf(VowTerms(d("2027-01-06"), d("2027-01-06"), 50, d("2027-03-01"), Anchor.START)))
+        assertNull(estimate("2027-01-07", vow = dated))
+    }
 }

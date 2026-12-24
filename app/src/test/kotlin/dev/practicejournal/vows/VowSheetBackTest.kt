@@ -73,4 +73,26 @@ class VowSheetBackTest {
         assertEquals("100", form.totalText)
         compose.onNodeWithText("确认许愿").assertDoesNotExist()
     }
+
+    @Test fun `the estimated completion shows under the amount per period and on the confirm page`() {
+        val sheet = VowSheetState(repositories.vows, flowOf(today), scope)
+        compose.setContent {
+            AppTheme {
+                val form by sheet.form.collectAsStateWithLifecycle()
+                VowSheet(form, sheet)
+            }
+        }
+        sheet.openCreate()
+        settle()
+        sheet.onTotalChange("50")
+        sheet.onHasDeadlineChange(false)
+        sheet.onPeriodAmountChange("15")
+        settle()
+        // 15 a day from 12-23: the fourth day takes the last 5.
+        compose.onNodeWithText("预计 2026-12-26 圆满").assertExists()
+        sheet.onNext()
+        settle()
+        compose.onNodeWithText("每天 15 ", substring = true).assertExists()
+        compose.onNodeWithText("预计 2026-12-26 圆满").assertExists()
+    }
 }

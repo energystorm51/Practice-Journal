@@ -43,6 +43,7 @@ class VowSheetState(
 
     init {
         scope.launch { keepEstimating() }
+        scope.launch { keepEstimatingCompletion() }
     }
 
     @OptIn(FlowPreview::class)
@@ -51,6 +52,17 @@ class VowSheetState(
             if (input == null) return@collectLatest
             val estimate = vows.estimate(input.checkIn, input.from, input.deadline, input.totalText, input.carriedText)
             current.update { if (it?.estimateInput == input) it.copy(estimate = estimate, estimatedFor = input) else it }
+        }
+    }
+
+    @OptIn(FlowPreview::class)
+    private suspend fun keepEstimatingCompletion() {
+        current.map { it?.completionInput }.distinctUntilChanged().debounce(ESTIMATE_DELAY_MS).collectLatest { input ->
+            if (input == null) return@collectLatest
+            val completion = with(input) {
+                vows.estimatedCompletion(vowId, checkIn, start, totalText, carriedText, periodAmountText)
+            }
+            current.update { if (it?.completionInput == input) it.copy(completion = completion) else it }
         }
     }
 

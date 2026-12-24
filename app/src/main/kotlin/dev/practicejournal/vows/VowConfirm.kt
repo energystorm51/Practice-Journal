@@ -62,6 +62,7 @@ internal fun VowConfirm(form: VowForm, onBack: () -> Unit, onCommit: () -> Unit)
                     style = AppTheme.type.displayMonth,
                     color = AppTheme.colors.textPrimary,
                 )
+                form.shownCompletion?.let { Caption(stringResource(R.string.vows_estimated_completion, dateNumeric(it))) }
             }
             if (estimate != null) {
                 Text(

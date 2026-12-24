@@ -15,6 +15,8 @@
     <string name="vows_starts_on">%1$s 开始</string>
     <!-- A vow with no end date, on its card: 2026-12-01 起. Start date. -->
     <string name="vows_open_since">%1$s 起</string>
+    <!-- When a vow with no end date should be complete if each period gets its amount: 预计 2027-05-03 圆满. Date. -->
+    <string name="vows_estimated_completion">预计 %1$s 圆满</string>
     <!-- A vow past its end date but not finished. -->
     <string name="vows_expired">已到期</string>
 

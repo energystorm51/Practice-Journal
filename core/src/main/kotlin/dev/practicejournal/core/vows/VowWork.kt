@@ -15,6 +15,7 @@ import dev.practicejournal.core.vows.rules.VowFacts
 import dev.practicejournal.core.vows.rules.VowTerms
 import dev.practicejournal.core.vows.rules.amounts
 import dev.practicejournal.core.vows.rules.completionDay
+import dev.practicejournal.core.vows.rules.estimatedCompletion
 import dev.practicejournal.core.vows.rules.isActiveDuring
 import dev.practicejournal.core.vows.rules.isActiveOn
 import dev.practicejournal.core.vows.rules.isMet
@@ -124,6 +125,7 @@ internal class VowWork(val vow: VowFacts, val counts: Map<LocalDate, Int>) {
             latestCarriedOver = latest.carriedOver,
             latestEndDate = latest.endDate,
             latestPeriodAmount = latest.periodAmount,
+            estimatedCompletion = if (status in LISTED) estimatedCompletion(vow, counts, today) else null,
             anchor = latest.anchor,
         )
     }
