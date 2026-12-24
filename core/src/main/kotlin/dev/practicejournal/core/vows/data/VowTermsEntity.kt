@@ -24,4 +24,5 @@ internal data class VowTermsEntity(
     val endDate: LocalDate?, // null: a vow with no end date
     val anchor: Anchor,
     @ColumnInfo(defaultValue = "0") val carriedOver: Int = 0,
+    val periodAmount: Int? = null, // a vow with no end date: its fixed amount per period, or null to just record
 )

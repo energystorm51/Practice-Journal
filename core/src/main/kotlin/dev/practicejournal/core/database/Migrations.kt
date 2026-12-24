@@ -100,3 +100,10 @@ internal val MIGRATION_5_6 = object : Migration(5, 6) {
         }
     }
 }
+
+/** Version 6 → 7: a vow with no end date may ask for a fixed amount each period; existing terms ask for none. */
+internal val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE vow_terms ADD COLUMN periodAmount INTEGER")
+    }
+}

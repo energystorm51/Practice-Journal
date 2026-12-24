@@ -18,6 +18,7 @@ internal data class VowTerms(
     val endDate: LocalDate?, // null: no end date, so no periods planned ahead and no amounts
     val anchor: Anchor, // START when there's no end date
     val carriedOver: Int = 0, // done before the vow was recorded here, such as on paper; below total
+    val periodAmount: Int? = null, // no end date only: a fixed amount per period, or null to just record
 ) {
     /** What's still to be recorded for these terms. */
     val toRecord: Int get() = total - carriedOver
