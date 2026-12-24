@@ -236,6 +236,39 @@ class DatabaseTest {
         assertEquals(listOf("1 2026-12-02 7"), rows("SELECT * FROM vow_count"))
     }
 
+    @Test fun `version 5 to 6 keeps every vow's terms, end dates included, and allows no end date`() {
+        migrations.createDatabase(MIGRATION_DB, 5).use {
+            it.execSQL(
+                "INSERT INTO vow (id, practiceType, name, startDate, checkIn, sortOrder, closedDate, expiryPromptedFor) " +
+                    "VALUES (1, 'baihua', '白话', '2026-12-01', 'week', 0, NULL, NULL)",
+            )
+            it.execSQL(
+                "INSERT INTO vow_terms (vowId, effectiveFrom, periodsFrom, total, endDate, anchor, carriedOver) VALUES " +
+                    "(1, '2026-12-01', '2026-12-01', 100, '2026-12-28', 'start', 0), " +
+                    "(1, '2026-12-08', '2026-12-15', 120, '2027-01-04', 'end', 12)",
+            )
+            it.execSQL("INSERT INTO vow_count (vowId, date, count) VALUES (1, '2026-12-02', 7)")
+        }
+
+        val migrated = migrations.runMigrationsAndValidate(MIGRATION_DB, 6, true, MIGRATION_5_6)
+
+        fun rows(sql: String) = mutableListOf<String>().also { out ->
+            migrated.query(sql).use { c ->
+                while (c.moveToNext()) out += (0 until c.columnCount).joinToString(" ") { "${c.getString(it)}" }
+            }
+        }
+        assertEquals(
+            listOf("1 2026-12-01 2026-12-01 100 2026-12-28 start 0", "1 2026-12-08 2026-12-15 120 2027-01-04 end 12"),
+            rows("SELECT * FROM vow_terms ORDER BY periodsFrom"),
+        )
+        assertEquals(listOf("1 2026-12-02 7"), rows("SELECT * FROM vow_count"))
+        migrated.execSQL(
+            "INSERT INTO vow_terms (vowId, effectiveFrom, periodsFrom, total, endDate, anchor, carriedOver) " +
+                "VALUES (1, '2027-01-05', '2027-01-05', 10, NULL, 'start', 0)",
+        )
+        assertEquals(listOf("null"), rows("SELECT endDate FROM vow_terms WHERE periodsFrom = '2027-01-05'"))
+    }
+
     @Test fun `the app opens a version 1 file through every migration`() = runTest {
         migrations.createDatabase(MIGRATION_DB, 1).use {
             it.execSQL("INSERT INTO goal (id, practiceType, name, startDate) VALUES (1, 'nianjing', '大悲咒', '2026-12-01')")

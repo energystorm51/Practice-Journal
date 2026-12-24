@@ -75,3 +75,28 @@ internal val MIGRATION_4_5 = object : Migration(4, 5) {
         connection.execSQL("ALTER TABLE vow_terms ADD COLUMN carriedOver INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/**
+ * Version 5 → 6: a vow can have no end date, so vow_terms.endDate may be null. SQLite can't drop
+ * NOT NULL from a column, so the table is rebuilt with every row copied as it was. Room turns
+ * foreign keys on only after migrating, so the rebuild checks them itself.
+ */
+internal val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE `_new_vow_terms` (`vowId` INTEGER NOT NULL, `effectiveFrom` TEXT NOT NULL, " +
+                "`periodsFrom` TEXT NOT NULL, `total` INTEGER NOT NULL, `endDate` TEXT, `anchor` TEXT NOT NULL, " +
+                "`carriedOver` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`vowId`, `periodsFrom`), FOREIGN KEY(`vowId`) " +
+                "REFERENCES `vow`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        )
+        connection.execSQL(
+            "INSERT INTO _new_vow_terms (vowId, effectiveFrom, periodsFrom, total, endDate, anchor, carriedOver) " +
+                "SELECT vowId, effectiveFrom, periodsFrom, total, endDate, anchor, carriedOver FROM vow_terms",
+        )
+        connection.execSQL("DROP TABLE vow_terms")
+        connection.execSQL("ALTER TABLE _new_vow_terms RENAME TO vow_terms")
+        connection.prepare("PRAGMA foreign_key_check").use { check ->
+            check(!check.step()) { "vow_terms rebuild broke a foreign key in ${check.getText(0)}" }
+        }
+    }
+}

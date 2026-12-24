@@ -183,7 +183,7 @@ internal fun String.cleanName(): String? = trim().ifEmpty { null }
 internal fun VowEntity.toFacts(terms: List<VowTerms>) =
     VowFacts(id, type, name, startDate, checkIn, sortOrder, closedDate, expiryPromptedFor, terms)
 
-internal fun VowTermsEntity.toTerms() = VowTerms(effectiveFrom, periodsFrom, total, endDate, anchor, carriedOver)
+internal fun VowTermsEntity.toTerms() = VowTerms(effectiveFrom, periodsFrom, total, requireNotNull(endDate), anchor, carriedOver)
 
 internal fun VowTerms.toEntity(vowId: Long) =
     VowTermsEntity(vowId, effectiveFrom, periodsFrom, total, endDate, anchor, carriedOver)

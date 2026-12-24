@@ -21,7 +21,7 @@ internal data class VowTermsEntity(
     val effectiveFrom: LocalDate,
     val periodsFrom: LocalDate,
     val total: Int,
-    val endDate: LocalDate,
+    val endDate: LocalDate?, // null: a vow with no end date
     val anchor: Anchor,
     @ColumnInfo(defaultValue = "0") val carriedOver: Int = 0,
 )
