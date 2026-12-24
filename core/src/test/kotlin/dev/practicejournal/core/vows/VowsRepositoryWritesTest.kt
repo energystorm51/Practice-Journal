@@ -512,6 +512,21 @@ class VowsRepositoryWritesTest {
         }
     }
 
+    @Test fun `deleting a vow removes it and everything recorded for it, running or finished`() = runTest {
+        val kept = create("12-07", weeks(4), "40")
+        val running = create("12-07", weeks(4), "40")
+        val closed = create("12-01", weeks(4), "40")
+        listOf(kept, running, closed).forEach { count(it, "12-08", 3) }
+        vows.edit(running, "", "50", "", null)
+        vows.close(closed)
+
+        vows.delete(running)
+        vows.delete(closed)
+        assertEquals(listOf(kept), db.vowDao().vows().first().map { it.id })
+        assertEquals(listOf(kept), db.vowDao().terms().first().map { it.vowId }.distinct())
+        assertEquals(listOf(kept to 3), db.vowDao().counts().first().map { it.vowId to it.count })
+    }
+
     @Test fun `a vow can start with 已完成 carried over, counted in what's done`() = runTest {
         assertEquals(
             setOf(VowProblem.CARRIED_INVALID),

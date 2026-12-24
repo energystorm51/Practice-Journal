@@ -21,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,7 +45,7 @@ import dev.practicejournal.core.vows.model.VowSummary
 import dev.practicejournal.theme.AppTheme
 import dev.practicejournal.components.vowName
 
-/** A vow's page: what's been done, every period, and 修改 / 结束许愿 while it's still going. */
+/** A vow's page: what's been done, every period, 修改 / 结束许愿 while it's still going, and 删除许愿. */
 @Composable
 fun VowDetailScreen(
     onBack: () -> Unit,
@@ -108,9 +109,19 @@ fun VowDetailScreen(
                 }
             }
         }
+        // Running or finished, a vow can be deleted with all its records; on a finished vow's page it's the only action.
+        item {
+            TextButton(
+                onClick = viewModel::onDelete,
+                modifier = Modifier.fillMaxWidth().padding(top = if (state.finished) AppTheme.spacing.xl else AppTheme.spacing.s),
+            ) {
+                Text(stringResource(R.string.vows_delete), color = AppTheme.colors.warning)
+            }
+        }
     }
 
     if (state.confirmClose) CloseVowDialog(onConfirm = viewModel::onCloseConfirm, onDismiss = viewModel::onCloseCancel)
+    if (state.confirmDelete) DeleteVowDialog(onConfirm = viewModel::onDeleteConfirm, onDismiss = viewModel::onDeleteCancel)
     VowSheet(state.sheet, sheet)
 }
 

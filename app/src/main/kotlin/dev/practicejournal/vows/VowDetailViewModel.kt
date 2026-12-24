@@ -25,7 +25,9 @@ data class VowDetailUiState(
     val loading: Boolean = true,
     val detail: VowDetail? = null,
     val confirmClose: Boolean = false,
-    /** Set once the vow is closed here, so the page goes back to the list. */
+    /** 删除许愿 was tapped, waiting for the user to confirm. */
+    val confirmDelete: Boolean = false,
+    /** Set once the vow is closed or deleted here, so the page goes back to the list. */
     val closed: Boolean = false,
     /** The edit sheet, while it's open. */
     val sheet: VowForm? = null,
@@ -40,6 +42,7 @@ data class VowDetailUiState(
 class VowDetailViewModel(private val id: Long, private val vows: VowsRepository, today: Flow<LocalDate>) : ViewModel() {
 
     private val confirmClose = MutableStateFlow(false)
+    private val confirmDelete = MutableStateFlow(false)
     private val closed = MutableStateFlow(false)
 
     /** The 每期 page turned to, kept here so it survives rotation; null until one is turned to. */
@@ -49,12 +52,13 @@ class VowDetailViewModel(private val id: Long, private val vows: VowsRepository,
     val sheet = VowSheetState(vows, today, viewModelScope)
 
     val state: StateFlow<VowDetailUiState> =
-        combine(combine(vows.detail(id), chosenPage, ::Pair), confirmClose, closed, sheet.form) {
-                (detail, page), confirm, closed, form ->
+        combine(combine(vows.detail(id), chosenPage, ::Pair), combine(confirmClose, confirmDelete, ::Pair), closed, sheet.form) {
+                (detail, page), (confirm, confirmDeleting), closed, form ->
             VowDetailUiState(
                 loading = false,
                 detail = detail,
                 confirmClose = confirm,
+                confirmDelete = confirmDeleting,
                 closed = closed,
                 sheet = form,
                 periods = PeriodPages.of(detail?.periods.orEmpty(), page),
@@ -86,6 +90,24 @@ class VowDetailViewModel(private val id: Long, private val vows: VowsRepository,
         confirmClose.value = false
         viewModelScope.launch {
             vows.close(id)
+            closed.value = true
+        }
+    }
+
+    /** 删除许愿: asks first. */
+    fun onDelete() {
+        confirmDelete.value = true
+    }
+
+    fun onDeleteCancel() {
+        confirmDelete.value = false
+    }
+
+    fun onDeleteConfirm() {
+        if (!confirmDelete.value) return
+        confirmDelete.value = false
+        viewModelScope.launch {
+            vows.delete(id)
             closed.value = true
         }
     }

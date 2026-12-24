@@ -26,3 +26,21 @@ internal fun CloseVowDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         },
     )
 }
+
+/** 删除许愿？ Deleting removes the vow and all its records for good, so it asks first. */
+@Composable
+internal fun DeleteVowDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.vows_delete_title)) },
+        text = { Text(stringResource(R.string.vows_delete_text), style = AppTheme.type.body) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.vows_delete_confirm), color = AppTheme.colors.warning)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, colors = textButtonColors()) { Text(stringResource(R.string.common_cancel)) }
+        },
+    )
+}

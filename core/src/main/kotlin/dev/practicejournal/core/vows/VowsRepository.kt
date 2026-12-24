@@ -296,6 +296,11 @@ class VowsRepository internal constructor(
         vowDao.setClosedDate(id, closingDate(today, vowDao.count(id, today) ?: 0))
     }
 
+    /** Deletes a vow, running or finished, and everything recorded for it, for good. */
+    suspend fun delete(id: Long) {
+        vowDao.deleteVow(id)
+    }
+
     /**
      * Puts the active vows of [type] in [orderedIds] order, among the places they already hold,
      * so other types keep theirs. False, and nothing changed, unless it's exactly them.

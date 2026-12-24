@@ -41,6 +41,20 @@ internal abstract class VowDao {
     @Upsert
     abstract suspend fun upsertCounts(counts: List<VowCountEntity>)
 
+    @Query("DELETE FROM vow_count WHERE vowId = :vowId")
+    abstract suspend fun deleteCounts(vowId: Long)
+
+    @Query("DELETE FROM vow WHERE id = :id")
+    abstract suspend fun deleteVowRow(id: Long)
+
+    /** Removes a vow with its terms and counts, the rows pointing at it first. */
+    @Transaction
+    open suspend fun deleteVow(id: Long) {
+        deleteCounts(id)
+        deleteTerms(id)
+        deleteVowRow(id)
+    }
+
     @Query("UPDATE vow SET name = :name WHERE id = :id")
     abstract suspend fun setName(id: Long, name: String?)
 

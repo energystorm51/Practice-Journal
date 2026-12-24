@@ -151,6 +151,11 @@
     <string name="vows_close_title">结束许愿？</string>
     <string name="vows_close_text">结束后无法恢复，记录会保留。</string>
     <string name="vows_close_confirm">结束</string>
+    <!-- Deleting a vow removes it and all its records for good, so it asks first. -->
+    <string name="vows_delete">删除许愿</string>
+    <string name="vows_delete_title">删除许愿？</string>
+    <string name="vows_delete_text">删除后，这个许愿和它的所有记录都会被清除，无法恢复。</string>
+    <string name="vows_delete_confirm">删除</string>
 
     <!-- An expired vow: move its end date out, or close it. -->
     <string name="vows_extend">延期</string>

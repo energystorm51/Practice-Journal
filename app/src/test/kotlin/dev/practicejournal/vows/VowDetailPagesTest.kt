@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.viewModelScope
@@ -22,6 +23,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -105,5 +107,29 @@ class VowDetailPagesTest {
         compose.onNodeWithText("1 / 1").assertDoesNotExist()
         compose.onNodeWithContentDescription("下一页").assertDoesNotExist()
         compose.onAllNodesWithText("每期").fetchSemanticsNodes().single()
+    }
+
+    @Test fun `删除许愿 asks first, then removes the vow and goes back`() {
+        var backs = 0
+        runTest(dispatcher) {
+            repositories.vows.create(PracticeType.BAIHUA, "", "100", today.minusDays(3), Deadline.EndDate(today.plusDays(30)), CheckIn.WEEK)
+        }
+        val model = VowDetailViewModel(1L, repositories.vows, flowOf(today)).also { viewModel = it }
+        compose.setContent { AppTheme { VowDetailScreen(onBack = { backs++ }, viewModel = model) } }
+        compose.waitUntil(5_000) {
+            dispatcher.scheduler.advanceUntilIdle()
+            model.state.value.detail != null
+        }
+        settle()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("删除许愿"))
+        compose.onNodeWithText("删除许愿").performClick()
+        settle()
+        compose.onNodeWithText("删除后，这个许愿和它的所有记录都会被清除，无法恢复。").assertExists()
+        compose.onNodeWithText("删除").performClick()
+        compose.waitUntil(5_000) {
+            dispatcher.scheduler.advanceUntilIdle()
+            backs > 0
+        }
+        runTest(dispatcher) { org.junit.Assert.assertEquals(0, repositories.vows.list.first().active.size) }
     }
 }
