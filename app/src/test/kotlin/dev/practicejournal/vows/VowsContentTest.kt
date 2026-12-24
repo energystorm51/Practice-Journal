@@ -1,7 +1,6 @@
 package dev.practicejournal.vows
 
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.practicejournal.theme.AppTheme
@@ -11,7 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** 许愿 is added from the top of the page, beside the title, not from the bottom of the list. */
+/** A vow is added from the top of the page, beside the title as on 功课, not from the bottom of the list. */
 @RunWith(RobolectricTestRunner::class)
 class VowsContentTest {
 
@@ -28,8 +27,7 @@ class VowsContentTest {
             }
         }
         compose.onNodeWithText("还没有许愿").assertExists()
-        compose.onNodeWithText("+ 许愿").assertDoesNotExist()
-        compose.onNodeWithContentDescription("许愿").performClick()
+        compose.onNodeWithText("+ 添加").performClick()
         assertEquals(1, adds)
     }
 }

@@ -14,8 +14,8 @@ import androidx.compose.ui.unit.dp
 import dev.practicejournal.theme.AppTheme
 
 /**
- * A small icon in a gold ring, for a page's one action at its top right: ✎ on the day screen,
- * ＋ on 许愿. It rests in the border colour while [enabled] is false.
+ * A small icon in a gold ring, for a page's one action at its top right, such as ✎ on the day
+ * screen. It rests in the border colour while [enabled] is false.
  */
 @Composable
 fun CircleIconButton(

@@ -37,7 +37,7 @@ class VowsViewModel(private val vows: VowsRepository, today: Flow<LocalDate>) : 
 
     private val confirmClose = MutableStateFlow<Long?>(null)
 
-    /** ＋ 许愿, and 延期 on an expired card. */
+    /** + 添加, and 延期 on an expired card. */
     val sheet = VowSheetState(vows, today, viewModelScope)
 
     val state: StateFlow<VowsUiState> = combine(vows.list, confirmClose, sheet.form) { list, confirm, form ->

@@ -1,7 +1,6 @@
 package dev.practicejournal.vows
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,13 +17,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.practicejournal.R
-import dev.practicejournal.components.CircleIconButton
+import dev.practicejournal.components.PageTitleRow
 import dev.practicejournal.components.ReportSheetOpen
 import dev.practicejournal.core.goals.model.PracticeType
 import dev.practicejournal.core.vows.model.VowSummary
 import dev.practicejournal.theme.AppTheme
 
-/** 许愿: ＋ beside the title, the active vows grouped by type in the order set by dragging, then 已结束. */
+/** 许愿: + 添加 beside the title, the active vows grouped by type in the order set by dragging, then 已结束. */
 @Composable
 fun VowsScreen(
     modifier: Modifier = Modifier,
@@ -65,16 +64,8 @@ internal fun VowsContent(
             .verticalScroll(rememberScrollState())
             .padding(start = spacing.screenEdge, end = spacing.screenEdge, bottom = spacing.xl),
     ) {
-        // The title, with ＋ at the top right where the day screen keeps ✎, so a new vow is never a scroll away.
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.vows_title),
-                style = AppTheme.type.displayMonth,
-                color = AppTheme.colors.textPrimary,
-                modifier = Modifier.weight(1f).padding(vertical = spacing.l),
-            )
-            CircleIconButton(R.drawable.ic_add, stringResource(R.string.vows_add), onClick = onAdd)
-        }
+        // + 添加 at the top, as on 功课, so a new vow is never a scroll away.
+        PageTitleRow(stringResource(R.string.vows_title), stringResource(R.string.vows_add), onAdd)
         if (state.loading) return@Column
         // Each card brings its own gap below it.
         ActiveVows(state.groups, onOpen = onOpen, onReorder = onReorder, onExtend = onExtend, onClose = onClose)
