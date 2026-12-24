@@ -29,7 +29,9 @@ import dev.practicejournal.components.vowName
 /** The second page of a new vow: what it will ask for, then 许愿 to make it. */
 @Composable
 internal fun VowConfirm(form: VowForm, onBack: () -> Unit, onCommit: () -> Unit) {
-    val estimate = form.estimate ?: return
+    // A vow with an end date shows its plan, so it waits for the estimate; one without has none.
+    val estimate = form.estimate.takeIf { form.hasDeadline }
+    if (form.hasDeadline && estimate == null) return
     val spacing = AppTheme.spacing
     val unit = stringResource(form.type.unitRes)
     val every = stringResource(form.checkIn.everyRes)
@@ -52,19 +54,21 @@ internal fun VowConfirm(form: VowForm, onBack: () -> Unit, onCommit: () -> Unit)
                 style = AppTheme.type.body,
                 color = AppTheme.colors.textPrimary,
             )
-            Text(
-                stringResource(R.string.vows_confirm_planned, every, estimate.planned, unit),
-                style = AppTheme.type.displayMonth,
-                color = AppTheme.colors.textPrimary,
-            )
-            val count = if (form.checkIn == CheckIn.DAY) {
-                pluralStringResource(R.plurals.vows_count_days, estimate.periodCount, estimate.periodCount)
-            } else {
-                pluralStringResource(R.plurals.vows_count_periods, estimate.periodCount, estimate.periodCount)
+            if (estimate != null) {
+                Text(
+                    stringResource(R.string.vows_confirm_planned, every, estimate.planned, unit),
+                    style = AppTheme.type.displayMonth,
+                    color = AppTheme.colors.textPrimary,
+                )
+                val count = if (form.checkIn == CheckIn.DAY) {
+                    pluralStringResource(R.plurals.vows_count_days, estimate.periodCount, estimate.periodCount)
+                } else {
+                    pluralStringResource(R.plurals.vows_count_periods, estimate.periodCount, estimate.periodCount)
+                }
+                Caption(
+                    stringResource(R.string.vows_confirm_average, every, formatHundredths(estimate.averageHundredths), unit, count),
+                )
             }
-            Caption(
-                stringResource(R.string.vows_confirm_average, every, formatHundredths(estimate.averageHundredths), unit, count),
-            )
         }
     }
 
@@ -81,11 +85,17 @@ internal fun VowConfirm(form: VowForm, onBack: () -> Unit, onCommit: () -> Unit)
             }
             ConfirmRow(stringResource(R.string.vows_field_start), dateNumeric(form.start))
             HorizontalDivider(color = AppTheme.colors.border)
-            ConfirmRow(stringResource(R.string.vows_confirm_end), dateNumeric(estimate.endDate))
+            if (estimate != null) {
+                ConfirmRow(stringResource(R.string.vows_confirm_end), dateNumeric(estimate.endDate))
+            } else {
+                ConfirmRow(stringResource(R.string.vows_field_deadline), stringResource(R.string.vows_confirm_no_deadline))
+                HorizontalDivider(color = AppTheme.colors.border)
+                ConfirmRow(stringResource(R.string.vows_field_check_in), every)
+            }
         }
     }
 
-    Caption(stringResource(R.string.vows_confirm_note))
+    Caption(stringResource(if (estimate != null) R.string.vows_confirm_note else R.string.vows_confirm_note_open))
 
     Button(onClick = onCommit, enabled = form.canSave, shape = AppTheme.shapes.pill, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.vows_commit))

@@ -109,4 +109,13 @@ class EditRulesTest {
         val new = change("2027-01-12", 200, endDate = "2027-02-07", vow = extended)
         assertEquals(listOf(vow.terms.single(), first, new), withTerms(extended.terms, new))
     }
+
+    @Test fun `a change to a vow with no end date applies to the current period at once`() {
+        val open = vow.copy(terms = listOf(VowTerms(d("2027-01-04"), d("2027-01-04"), 100, null, Anchor.START)))
+        val met = mapOf(d("2027-01-12") to 90)
+        assertEquals(
+            VowTerms(d("2027-01-11"), d("2027-01-18"), 200, null, Anchor.START, carriedOver = 5),
+            newTerms(open, met, d("2027-01-13"), 200, null, Anchor.START, carriedOver = 5),
+        )
+    }
 }

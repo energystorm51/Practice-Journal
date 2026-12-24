@@ -151,7 +151,7 @@ class VowsRepositoryWritesTest {
         val before = termsOf(id)
         val summary = summary(id)
 
-        vows.edit(id, "新", summary.latestTotal.toString(), "", Deadline.EndDate(summary.latestEndDate))
+        vows.edit(id, "新", summary.latestTotal.toString(), "", Deadline.EndDate(summary.latestEndDate!!))
 
         assertEquals("新", row(id).name)
         assertEquals(before, termsOf(id))
@@ -332,6 +332,58 @@ class VowsRepositoryWritesTest {
         val id = db.vowDao().vows().first().single().id
         assertEquals(setOf(VowProblem.NAME_REQUIRED), vows.edit(id, "", "40", "", weeks(4)))
         assertEquals("抄经", row(id).name)
+    }
+
+    @Test fun `a vow with no end date just records, and completes at its total`() = runTest {
+        assertEquals(emptySet<VowProblem>(), vows.create(NIANJING, "", "50", date("12-07"), null, CheckIn.WEEK, "10"))
+        val id = db.vowDao().vows().first().single().id
+        assertEquals(listOf(null to Anchor.START), termsOf(id).map { it.endDate to it.anchor })
+        count(id, "12-08", 4)
+        count(id, "12-10", 3)
+
+        val summary = summary(id)
+        assertTrue(summary.openEnded)
+        assertEquals(listOf(null, null, null), listOf(summary.endDate, summary.daysLeft, summary.latestEndDate))
+        assertEquals(17, summary.done)
+        val current = summary.current!!
+        assertEquals(listOf<Any?>(date("12-07"), date("12-13"), null, 7, false), listOf(current.start, current.end, current.amount, current.progress, current.met))
+
+        val row = vows.day(date("12-10")).first().rows.single()
+        assertEquals(listOf<Any?>(null, 7, false, false), listOf(row.amount, row.periodProgress, row.met, row.expired))
+
+        vows.tick(date("12-10"), id)
+        assertEquals("nothing to tick to", 3, countOn(id, "12-10"))
+        assertEquals(emptySet<VowProblem>(), vows.extend(id, weeks(2)))
+        assertEquals("nothing to extend", listOf<Any?>(null), termsOf(id).map { it.endDate })
+
+        count(id, "12-09", 36) // 10 + 4 + 36 = 50 by yesterday
+        assertEquals(VowStatus.COMPLETED, vows.list.first().finished.single().status)
+    }
+
+    @Test fun `a vow with no end date lists only its periods so far, with no amounts`() = runTest {
+        vows.create(NIANJING, "", "50", date("11-25"), null, CheckIn.WEEK)
+        val id = db.vowDao().vows().first().single().id
+        count(id, "11-26", 2)
+        val periods = vows.detail(id).first()!!.periods
+        assertEquals(listOf(date("11-25"), date("12-02"), date("12-09")), periods.map { it.start })
+        assertEquals(listOf(PAST, PAST, CURRENT), periods.map { it.state })
+        assertEquals(listOf<Int?>(null, null, null), periods.map { it.amount })
+        assertEquals(listOf(2, 0, 0), periods.map { it.progress })
+    }
+
+    @Test fun `a vow with no end date never expires, so it's never asked about`() = runTest {
+        vows.create(NIANJING, "", "50", date("01-05"), null, CheckIn.DAY)
+        assertEquals(VowStatus.ACTIVE, vows.list.first().active.single().status)
+        assertEquals(emptyList<Any>(), vows.toPrompt.first())
+    }
+
+    @Test fun `editing a vow with no end date changes its total and keeps it open`() = runTest {
+        vows.create(NIANJING, "", "50", date("12-07"), null, CheckIn.WEEK)
+        val id = db.vowDao().vows().first().single().id
+        assertEquals(emptySet<VowProblem>(), vows.edit(id, "新", "60", "5", weeks(4)))
+        assertEquals(listOf<Any?>(null, null), termsOf(id).map { it.endDate })
+        assertEquals(listOf(50, 60), termsOf(id).map { it.total })
+        assertEquals(60, summary(id).total)
     }
 
     @Test fun `a vow can start with 已完成 carried over, counted in what's done`() = runTest {

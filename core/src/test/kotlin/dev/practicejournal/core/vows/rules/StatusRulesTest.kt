@@ -151,4 +151,12 @@ class StatusRulesTest {
         )
         assertNull(completionDay(lowered, mapOf(d("2027-01-05") to 50)))
     }
+
+    @Test fun `a vow with no end date never expires, and completes at its total`() {
+        val open = vow(VowTerms(d("2027-01-04"), d("2027-01-04"), 100, null, Anchor.START, carriedOver = 40))
+        assertEquals(VowStatus.ACTIVE, statusOn("2030-01-01", vow = open))
+        val counts = mapOf(d("2027-03-01") to 60)
+        assertEquals(d("2027-03-01"), completionDay(open, counts))
+        assertEquals(VowStatus.COMPLETED, statusOn("2027-03-02", counts, open))
+    }
 }

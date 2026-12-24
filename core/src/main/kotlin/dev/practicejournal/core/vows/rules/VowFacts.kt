@@ -15,8 +15,8 @@ internal data class VowTerms(
     val effectiveFrom: LocalDate, // start of the first period whose amount uses these terms
     val periodsFrom: LocalDate, // first day of the periods built from these terms
     val total: Int,
-    val endDate: LocalDate,
-    val anchor: Anchor,
+    val endDate: LocalDate?, // null: no end date, so no periods planned ahead and no amounts
+    val anchor: Anchor, // START when there's no end date
     val carriedOver: Int = 0, // done before the vow was recorded here, such as on paper; below total
 ) {
     /** What's still to be recorded for these terms. */
@@ -34,4 +34,7 @@ internal data class VowFacts(
     val closedDate: LocalDate?,
     val expiryPromptedFor: LocalDate?,
     val terms: List<VowTerms>, // oldest first; the first takes effect on startDate
-)
+) {
+    /** Made with no end date. That's chosen when the vow is made, so every version of its terms agrees. */
+    val openEnded: Boolean get() = terms.first().endDate == null
+}

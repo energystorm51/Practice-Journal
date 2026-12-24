@@ -205,15 +205,21 @@ private fun SummaryCard(vow: VowSummary) {
                     fill = AppTheme.colors.background,
                 )
                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    val end = vow.endDate
+                    val daysLeft = vow.daysLeft
                     Text(
-                        pluralStringResource(
-                            R.plurals.vows_detail_span,
-                            vow.daysLeft,
-                            dateNumeric(vow.startDate),
-                            dateNumeric(vow.endDate),
-                            vow.daysLeft,
-                            stringResource(vow.checkIn.everyRes),
-                        ),
+                        if (end == null || daysLeft == null) {
+                            stringResource(R.string.vows_detail_span_open, dateNumeric(vow.startDate), stringResource(vow.checkIn.everyRes))
+                        } else {
+                            pluralStringResource(
+                                R.plurals.vows_detail_span,
+                                daysLeft,
+                                dateNumeric(vow.startDate),
+                                dateNumeric(end),
+                                daysLeft,
+                                stringResource(vow.checkIn.everyRes),
+                            )
+                        },
                         style = AppTheme.type.label,
                         color = AppTheme.colors.textSecondary,
                         modifier = Modifier.weight(1f),

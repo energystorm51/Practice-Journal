@@ -68,15 +68,21 @@ class VowSheetState(
         VowForm(
             mode = VowSheetMode.EDIT, vowId = vow.id, today = today, type = vow.type, name = vow.name.orEmpty(),
             totalText = vow.latestTotal.toString(), start = vow.startDate, deadlineChoice = DeadlineChoice.END_DATE,
-            durationText = "", durationUnit = DurationUnit.MONTH, endDate = vow.latestEndDate, checkIn = vow.checkIn,
-            countFrom = vow.startDate, opening = opening,
+            durationText = "", durationUnit = DurationUnit.MONTH, endDate = vow.latestEndDate ?: today,
+            checkIn = vow.checkIn, countFrom = vow.startDate, opening = opening,
             carriedText = vow.latestCarriedOver.takeIf { it > 0 }?.toString().orEmpty(),
+            hasDeadline = !vow.openEnded,
         )
     }
 
-    /** Moving the end date out: a duration counts from the day after the current end date. */
-    fun openExtend(vow: VowSummary) = open { today, opening ->
-        val from = vow.endDate.plusDays(1)
+    /** Moving the end date out: a duration counts from the day after the current end date. Dated vows only. */
+    fun openExtend(vow: VowSummary) {
+        val end = vow.endDate ?: return
+        openExtend(vow, end)
+    }
+
+    private fun openExtend(vow: VowSummary, end: LocalDate) = open { today, opening ->
+        val from = end.plusDays(1)
         VowForm(
             mode = VowSheetMode.EXTEND, vowId = vow.id, today = today, type = vow.type, name = vow.name.orEmpty(),
             totalText = vow.latestTotal.toString(), start = vow.startDate, deadlineChoice = DeadlineChoice.DURATION,
@@ -102,6 +108,9 @@ class VowSheetState(
     fun onTypeChange(type: PracticeType) = change { it.copy(type = type) }
     fun onNameChange(name: String) = change { it.copy(name = name) }
     fun onTotalChange(text: String) = change { it.copy(totalText = text) }
+
+    /** 设定期限: only while making a vow; whether it has an end date can't change afterwards. */
+    fun onHasDeadlineChange(on: Boolean) = change { if (it.mode == VowSheetMode.CREATE) it.copy(hasDeadline = on) else it }
     fun onCarriedChange(text: String) = change { it.copy(carriedText = text) }
     fun onStartChange(date: LocalDate) = change { it.copy(start = date, countFrom = date) }
     fun onDeadlineChoice(choice: DeadlineChoice) = change { it.copy(deadlineChoice = choice) }
@@ -126,7 +135,7 @@ class VowSheetState(
                 )
                 VowSheetMode.EDIT ->
                     vows.edit(saving.vowId!!, saving.name, saving.totalText, saving.carriedText, saving.deadline)
-                VowSheetMode.EXTEND -> vows.extend(saving.vowId!!, saving.deadline)
+                VowSheetMode.EXTEND -> vows.extend(saving.vowId!!, requireNotNull(saving.deadline))
             }
             current.update { now ->
                 when {

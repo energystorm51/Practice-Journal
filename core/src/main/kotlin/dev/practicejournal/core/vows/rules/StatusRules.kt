@@ -26,7 +26,11 @@ internal fun completionDay(vow: VowFacts, counts: Map<LocalDate, Int>): LocalDat
 
 /** A vow still shows as active on its completion day, and is completed from the next. */
 internal fun status(vow: VowFacts, counts: Map<LocalDate, Int>, today: LocalDate): VowStatus =
-    status(vow, completionDay(vow, counts), plan(vow.checkIn, vow.terms).end, today)
+    status(vow, completionDay(vow, counts), planEnd(vow), today)
+
+/** The last planned day; a vow with no end date never runs past it, so it never expires. */
+internal fun planEnd(vow: VowFacts): LocalDate =
+    if (vow.openEnded) LocalDate.MAX else plan(vow.checkIn, vow.terms).end
 
 /** [status] from a [completion] day and plan end already worked out. */
 internal fun status(vow: VowFacts, completion: LocalDate?, planEnd: LocalDate, today: LocalDate): VowStatus = when {

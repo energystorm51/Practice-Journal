@@ -33,6 +33,7 @@ import dev.practicejournal.core.vows.model.VowSummary
 import dev.practicejournal.theme.AppTheme
 import dev.practicejournal.theme.textButtonColors
 import dev.practicejournal.components.vowName
+import java.time.LocalDate
 
 /**
  * An active vow in 许愿: its name and end date, a bar of everything done against the total, and
@@ -87,11 +88,13 @@ internal fun VowCard(
                         ExpiredActions(onExtend, onClose)
                     } else vow.current?.let { current ->
                         val period = stringResource(vow.checkIn.periodRes)
+                        val amount = current.amount
                         Text(
-                            if (current.amount == 0) {
-                                stringResource(R.string.vows_period_none, period)
-                            } else {
-                                stringResource(R.string.vows_period_progress, period, current.progress, current.amount, unit)
+                            when (amount) {
+                                // No end date: what the period has so far, with nothing asked of it.
+                                null -> stringResource(R.string.vows_period_recorded, period, current.progress, unit)
+                                0 -> stringResource(R.string.vows_period_none, period)
+                                else -> stringResource(R.string.vows_period_progress, period, current.progress, amount, unit)
                             },
                             style = AppTheme.type.label,
                             color = AppTheme.colors.textSecondary,
@@ -118,9 +121,26 @@ private fun ExpiredActions(onExtend: () -> Unit, onClose: () -> Unit) {
     }
 }
 
-/** The end date and days left; the start date before it starts; 已到期 once past the end. */
+/**
+ * The end date and days left; the start date before it starts; 已到期 once past the end. A vow
+ * with no end date shows the day it started from.
+ */
 @Composable
 private fun VowDates(vow: VowSummary) {
+    val end = vow.endDate
+    val daysLeft = vow.daysLeft
+    when {
+        end == null || daysLeft == null -> Text(
+            stringResource(R.string.vows_open_since, dateNumeric(vow.startDate)),
+            style = AppTheme.type.label,
+            color = AppTheme.colors.textSecondary,
+        )
+        else -> DatedVowDates(vow, end, daysLeft)
+    }
+}
+
+@Composable
+private fun DatedVowDates(vow: VowSummary, end: LocalDate, daysLeft: Int) {
     when (vow.status) {
         VowStatus.EXPIRED -> Chip(
             stringResource(R.string.vows_expired),
@@ -133,7 +153,7 @@ private fun VowDates(vow: VowSummary) {
             color = AppTheme.colors.textSecondary,
         )
         else -> Text(
-            pluralStringResource(R.plurals.vows_end_days_left, vow.daysLeft, dateNumeric(vow.endDate), vow.daysLeft),
+            pluralStringResource(R.plurals.vows_end_days_left, daysLeft, dateNumeric(end), daysLeft),
             style = AppTheme.type.label,
             color = AppTheme.colors.textSecondary,
         )

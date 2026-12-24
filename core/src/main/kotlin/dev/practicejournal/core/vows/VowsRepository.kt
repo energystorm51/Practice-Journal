@@ -101,14 +101,15 @@ class VowsRepository internal constructor(
         VowDay(rows, isEnhancedDay(day.status == DayStatus.LOTUS, rows))
     }.flowOn(workContext)
 
-    /** The days of [month] that were lotus days and kept every vow too. */
+    /** The days of [month] that were lotus days and kept every vow with an end date too. */
     fun enhancedDays(month: YearMonth): Flow<Set<LocalDate>> = combine(vows, days.month(month)) { vows, view ->
         val lotusDays = view.days.filter { it.status == DayStatus.LOTUS }.map { it.date }
         if (lotusDays.isEmpty() || vows.isEmpty()) return@combine emptySet()
         val from = lotusDays.min()
         val through = lotusDays.max()
-        // Only vows active somewhere in those days are worked out, each one's amounts once for the whole month.
-        val inMonth = vows.filter { it.isActiveDuring(from, through) }
+        // Only vows active somewhere in those days are worked out, each one's amounts once for the
+        // whole month. Vows with no end date ask for nothing, so they never count towards the rays.
+        val inMonth = vows.filter { !it.openEnded && it.isActiveDuring(from, through) }
         val amountsByVow = inMonth.associateWith { amounts(it.vow, it.counts, through) }
         lotusDays.filterTo(mutableSetOf()) { date ->
             val met = inMonth.filter { it.isActiveOn(date) }.map { metOn(amountsByVow.getValue(it), it.counts, date) }
@@ -133,7 +134,7 @@ class VowsRepository internal constructor(
         totalText: String,
         carriedText: String,
         start: LocalDate,
-        deadline: Deadline,
+        deadline: Deadline?,
     ): Set<VowProblem> = vowProblems(type, name, totalText, carriedText, start, deadline)
 
     /** What a new vow would ask for, sharing what's left after 已完成, or null while what's typed can't be saved. */
@@ -154,14 +155,15 @@ class VowsRepository internal constructor(
 
     /**
      * Makes a vow, last in the order. [carriedText] is 已完成, what was done before, such as on
-     * paper: blank for 0. Returns its problems instead if it can't be saved.
+     * paper: blank for 0. A null [deadline] makes a vow with no end date: no amounts, and it
+     * completes when 累计 reaches the total. Returns its problems instead if it can't be saved.
      */
     suspend fun create(
         type: PracticeType,
         name: String,
         totalText: String,
         start: LocalDate,
-        deadline: Deadline,
+        deadline: Deadline?,
         checkIn: CheckIn,
         carriedText: String = "",
     ): Set<VowProblem> {
@@ -170,7 +172,8 @@ class VowsRepository internal constructor(
         vowDao.insertVowWithTerms(
             VowEntity(type = type, name = name.cleanName(), startDate = start, checkIn = checkIn, sortOrder = 0),
             VowTermsEntity(
-                0, start, start, parseTotal(totalText)!!, endDateOf(start, deadline), anchorOf(deadline),
+                0, start, start, parseTotal(totalText)!!, deadline?.let { endDateOf(start, it) },
+                deadline?.let(::anchorOf) ?: Anchor.START,
                 parseCarried(carriedText)!!,
             ),
         )
@@ -180,18 +183,22 @@ class VowsRepository internal constructor(
     /**
      * Saves the edit sheet. The name changes in place; a new total, 已完成 or end date applies
      * from the current period, or from the next if that one is met, and past periods keep their
-     * amounts. A duration counts from the vow's start. A completed or closed vow is left as it is.
+     * amounts. A duration counts from the vow's start. Whether it has an end date is fixed when
+     * it's made: a vow with no end date ignores [deadline], and a null one keeps a dated vow's
+     * end. A completed or closed vow is left as it is.
      */
-    suspend fun edit(id: Long, name: String, totalText: String, carriedText: String, deadline: Deadline): Set<VowProblem> {
+    suspend fun edit(id: Long, name: String, totalText: String, carriedText: String, deadline: Deadline?): Set<VowProblem> {
         val worked = workNow(id) ?: return emptySet()
-        val problems = vowProblems(worked.vow.type, name, totalText, carriedText, worked.vow.startDate, deadline)
+        val kept = deadline.takeUnless { worked.openEnded }
+        val problems = vowProblems(worked.vow.type, name, totalText, carriedText, worked.vow.startDate, kept)
         if (problems.isNotEmpty() || worked.isFinished()) return problems
         val total = parseTotal(totalText)!!
         val carried = parseCarried(carriedText)!!
-        val end = endDateOf(worked.vow.startDate, deadline)
         val latest = worked.vow.terms.last()
+        val end = kept?.let { endDateOf(worked.vow.startDate, it) } ?: latest.endDate
+        val anchor = kept?.let(::anchorOf) ?: latest.anchor
         val terms = if (total != latest.total || carried != latest.carriedOver || end != latest.endDate) {
-            changedTerms(worked, total, carried, end, anchorOf(deadline))
+            changedTerms(worked, total, carried, end, anchor)
         } else {
             null
         }
@@ -208,7 +215,8 @@ class VowsRepository internal constructor(
      */
     suspend fun extend(id: Long, deadline: Deadline): Set<VowProblem> {
         val worked = workNow(id) ?: return emptySet()
-        val from = worked.end.plusDays(1)
+        // A vow with no end date has nothing to move out.
+        val from = worked.end?.plusDays(1) ?: return emptySet()
         val latest = worked.vow.terms.last()
         // Only the new end date is checked: the vow keeps its name, total and 已完成.
         val problems = vowProblems(PracticeType.NIANJING, "", latest.total.toString(), "", from, deadline)
@@ -284,7 +292,8 @@ class VowsRepository internal constructor(
      */
     suspend fun tick(date: LocalDate, id: Long) {
         val work = vows.first().singleOrNull { it.vow.id == id } ?: return
-        if (!work.isEditableOn(date)) return
+        // A vow with no end date asks for no amount, so there's nothing to tick to.
+        if (!work.isEditableOn(date) || work.openEnded) return
         val ticked = withContext(workContext) {
             val periodAmount = work.amountOn(date)
             val count = work.counts[date] ?: 0
@@ -322,7 +331,7 @@ class VowsRepository internal constructor(
         work: VowWork,
         total: Int,
         carried: Int,
-        end: LocalDate,
+        end: LocalDate?,
         anchor: Anchor,
     ): List<VowTermsEntity> {
         val vow = work.vow

@@ -159,7 +159,7 @@ class VowSheetStateTest {
         advanceUntilIdle()
         val form = sheet.form.value!!
         assertTrue(form.canGoNext)
-        assertEquals(vows.estimate(form.checkIn, form.countFrom, form.deadline, "50"), form.estimate)
+        assertEquals(vows.estimate(form.checkIn, form.countFrom, form.deadline!!, "50"), form.estimate)
     }
 
     @Test fun `a new vow is made with its 已完成`() = withSheet { sheet ->
@@ -212,6 +212,36 @@ class VowSheetStateTest {
         assertTrue(sheet.form.value!!.canGoNext)
     }
 
+    @Test fun `a vow with no end date is made without waiting for an estimate`() = withSheet { sheet ->
+        sheet.openCreate()
+        advanceUntilIdle()
+        sheet.onTotalChange("100")
+        sheet.onHasDeadlineChange(false)
+        advanceUntilIdle()
+        val form = sheet.form.value!!
+        assertTrue(form.canGoNext)
+        assertNull(form.shownEstimate)
+        sheet.onNext()
+        sheet.onSave()
+        advanceUntilIdle()
+        val made = vows.list.first().active.single()
+        assertTrue(made.openEnded)
+    }
+
+    @Test fun `whether a vow has an end date stays as it was made`() = withSheet { sheet ->
+        vows.create(PracticeType.BAIHUA, "", "100", today.minusDays(5), null, CheckIn.WEEK)
+        sheet.openEdit(vows.list.first().active.single())
+        advanceUntilIdle()
+        assertFalse(sheet.form.value!!.hasDeadline)
+        sheet.onHasDeadlineChange(true)
+        assertFalse(sheet.form.value!!.hasDeadline)
+        sheet.onTotalChange("120")
+        sheet.onSave()
+        advanceUntilIdle()
+        val edited = vows.list.first().active.single()
+        assertEquals(listOf<Any?>(120, true), listOf(edited.total, edited.openEnded))
+    }
+
     @Test fun `editing starts from the latest total and end date`() = withSheet { sheet ->
         val vow = savedVow()
         sheet.openEdit(vow)
@@ -228,7 +258,7 @@ class VowSheetStateTest {
         sheet.openExtend(vow)
         val form = sheet.opened()
         assertEquals(VowSheetMode.EXTEND, form.mode)
-        assertEquals(vow.endDate.plusDays(1), form.countFrom)
+        assertEquals(vow.endDate!!.plusDays(1), form.countFrom)
         assertEquals(vow.latestTotal.toString(), form.totalText)
         assertNotNull(form.shownTotal)
     }

@@ -197,6 +197,23 @@ class VowsRepositoryTest {
         assertFalse("lotus, no vow", vows.day(date("12-07")).first().enhanced)
     }
 
+    @Test fun `a vow with no end date never counts towards the rays`() = runTest {
+        val goal = db.goalDao().insertGoalWithTarget(NIANJING, "大悲咒", date("12-01"), 1)
+        listOf("12-07", "12-08").forEach { db.countDao().upsert(GoalCountEntity(goal, date(it), 1)) }
+        val open = db.vowDao().insertVowWithTerms(
+            VowEntity(type = NIANJING, name = null, startDate = date("12-01"), checkIn = CheckIn.DAY, sortOrder = 0),
+            VowTermsEntity(0, date("12-01"), date("12-01"), 100, null, Anchor.START),
+        )
+        count(open, "12-07", 5)
+        assertEquals("only an open vow", emptySet<LocalDate>(), vows.enhancedDays(YearMonth.of(2026, 12)).first())
+        assertFalse(vows.day(date("12-07")).first().enhanced)
+
+        val daily = vow("12-08", "12-17", 10, CheckIn.DAY)
+        count(daily, "12-08", 1)
+        assertEquals("the open vow, unmet, doesn't matter", setOf(date("12-08")), vows.enhancedDays(YearMonth.of(2026, 12)).first())
+        assertTrue(vows.day(date("12-08")).first().enhanced)
+    }
+
     @Test fun `an expired vow is to be asked about once for each end date`() = runTest {
         val expired = vow("11-01", "11-30", 100, CheckIn.MONTH)
         vow("12-01", "12-31", 10, CheckIn.DAY)

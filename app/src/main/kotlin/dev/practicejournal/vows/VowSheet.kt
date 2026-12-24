@@ -26,6 +26,10 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -173,9 +177,31 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
             enabled = creating && editable,
             onPick = sheet::onStartChange,
         )
+        // Whether a vow has an end date is chosen when it's made, so it's fixed afterwards.
+        val deadlineLabel = stringResource(R.string.vows_field_has_deadline)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = AppTheme.spacing.minTouchTarget)
+                .toggleable(
+                    value = form.hasDeadline,
+                    enabled = creating && editable,
+                    role = Role.Switch,
+                    onValueChange = sheet::onHasDeadlineChange,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                deadlineLabel,
+                style = AppTheme.type.body,
+                color = if (creating) AppTheme.colors.textPrimary else AppTheme.colors.textSecondary,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(checked = form.hasDeadline, onCheckedChange = null, enabled = creating && editable)
+        }
     }
 
-    DeadlineSection(form, problems, sheet)
+    if (form.hasDeadline) DeadlineSection(form, problems, sheet)
 
     if (!extending) {
         Section(stringResource(R.string.vows_field_check_in)) {

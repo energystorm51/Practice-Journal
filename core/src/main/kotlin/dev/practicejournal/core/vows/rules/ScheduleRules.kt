@@ -18,8 +18,9 @@ internal fun plan(checkIn: CheckIn, terms: List<VowTerms>): Plan {
     require(first.effectiveFrom == first.periodsFrom) {
         "the first terms take effect on ${first.effectiveFrom}, not where their periods begin, ${first.periodsFrom}"
     }
-    require(first.endDate >= first.periodsFrom) {
-        "end date ${first.endDate} is before the start ${first.periodsFrom}"
+    val firstEnd = requireNotNull(first.endDate) { "a vow with no end date has no plan" }
+    require(firstEnd >= first.periodsFrom) {
+        "end date $firstEnd is before the start ${first.periodsFrom}"
     }
     require(terms.all { it.effectiveFrom <= it.periodsFrom }) { "terms take effect after their periods begin" }
     require(terms.zipWithNext().all { (earlier, later) -> earlier.effectiveFrom <= later.effectiveFrom }) {
@@ -36,10 +37,11 @@ internal fun plan(checkIn: CheckIn, terms: List<VowTerms>): Plan {
         require(version.periodsFrom == joins) {
             "periodsFrom ${version.periodsFrom} doesn't join the plan, which carries on from $joins"
         }
-        planned += periods(checkIn, version.anchor, version.periodsFrom, version.endDate)
+        val end = requireNotNull(version.endDate) { "a vow with no end date has no plan" }
+        planned += periods(checkIn, version.anchor, version.periodsFrom, end)
     }
     // A deadline moved to before the current period's end still leaves that period whole.
-    return Plan(planned, maxOf(terms.last().endDate, planned.last().end))
+    return Plan(planned, maxOf(terms.last().endDate!!, planned.last().end))
 }
 
 /** The period holding [date]: a planned one, or an overdue one once the plan has ended. */

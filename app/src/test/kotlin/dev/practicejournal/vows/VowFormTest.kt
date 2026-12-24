@@ -49,4 +49,11 @@ class VowFormTest {
         assertEquals(0, form.carried)
         assertEquals(12, form.copy(carriedText = " 12 ").carried)
     }
+
+    @Test fun `with no deadline there's nothing to estimate, so it can go on`() {
+        val open = form.copy(totalText = "100", hasDeadline = false, problems = emptySet())
+        assertEquals(null, open.deadline)
+        assertEquals(null, open.estimateInput)
+        assertEquals(true, open.canGoNext)
+    }
 }

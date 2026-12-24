@@ -53,17 +53,22 @@ data class VowForm(
     val shownTotal: Int? = null,
     /** 已完成: what was done before the vow was recorded here, such as on paper. Blank for 0. */
     val carriedText: String = "",
+    /** 设定期限: off for a vow with no end date, which asks for no amount each period. */
+    val hasDeadline: Boolean = true,
 ) {
     /** 已完成 as a number, 0 while blank or not a number. */
     val carried: Int get() = carriedText.trim().toIntOrNull() ?: 0
 
-    val deadline: Deadline
-        get() = when (deadlineChoice) {
+    /** The deadline as typed; null for a vow with no end date. */
+    val deadline: Deadline?
+        get() = if (!hasDeadline) null else when (deadlineChoice) {
             DeadlineChoice.DURATION -> Deadline.Duration(durationText.trim().toIntOrNull() ?: 0, durationUnit)
             DeadlineChoice.END_DATE -> Deadline.EndDate(endDate)
         }
 
-    val estimateInput: EstimateInput get() = EstimateInput(checkIn, countFrom, deadline, totalText, carriedText)
+    /** What the estimate needs; null with no end date, which has no amounts to estimate. */
+    val estimateInput: EstimateInput?
+        get() = deadline?.let { EstimateInput(checkIn, countFrom, it, totalText, carriedText) }
 
     /** Problems worth showing: a box nobody has typed in yet isn't marked wrong. */
     val shownProblems: Set<VowProblem>
@@ -77,12 +82,16 @@ data class VowForm(
         }
 
     /** The estimate, while what's typed is valid; it may trail the typing by a moment. */
-    val shownEstimate: VowEstimate? get() = estimate.takeIf { problems.isEmpty() }
+    val shownEstimate: VowEstimate? get() = estimate.takeIf { problems.isEmpty() && hasDeadline }
 
     val canSave: Boolean get() = problems.isEmpty() && !saving
 
-    /** 下一步 waits for the estimate of exactly what's typed, so the next page matches it. */
-    val canGoNext: Boolean get() = canSave && estimate != null && estimatedFor == estimateInput
+    /**
+     * 下一步 waits for the estimate of exactly what's typed, so the next page matches it. A vow
+     * with no end date has nothing to estimate.
+     */
+    val canGoNext: Boolean
+        get() = canSave && (estimateInput == null || (estimate != null && estimatedFor == estimateInput))
 }
 
 /** An average kept in hundredths, written with up to two decimals: 274 → 2.74, 250 → 2.5, 300 → 3. */

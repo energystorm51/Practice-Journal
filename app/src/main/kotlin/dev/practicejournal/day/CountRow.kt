@@ -80,6 +80,8 @@ private val CountBoxFocusedBorder = 2.dp
  * Quick edit: [onDoubleTap], when given, opens a box on this row alone. While it's open
  * [undoTo] is the saved count, and the checkbox gives way to ↶ and that count ([onUndo]), then
  * a ✓ that saves like the Done key ([onDone]); the box takes the focus as it opens. [locked] disables the checkbox while another row is open.
+ *
+ * Without a [checkbox] the row is just a count, for something with no target to tick to.
  */
 @Composable
 fun CountRow(
@@ -101,6 +103,7 @@ fun CountRow(
     suffix: String = stringResource(R.string.day_of_target, target, stringResource(type.unitRes)),
     caption: (@Composable () -> Unit)? = null,
     maxDigits: Int = GoalCountDigits,
+    checkbox: Boolean = true,
 ) {
     val doneLabel = stringResource(R.string.day_done_for, name)
     val editLabel = stringResource(R.string.day_edit)
@@ -161,6 +164,7 @@ fun CountRow(
             }
             return@Row
         }
+        if (!checkbox) return@Row
         Checkbox(
             checked = done,
             onCheckedChange = { checked -> if (checked) onTick() else onUntick() },

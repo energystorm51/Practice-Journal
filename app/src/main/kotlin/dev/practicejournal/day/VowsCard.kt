@@ -84,6 +84,8 @@ internal fun VowsCard(
  * One vow on the day. A daily vow reads like a goal: the day's count against its amount. A weekly
  * or monthly one shows the day's count, and its checkbox follows the whole period: it stays ticked
  * after a 0 here if earlier days already met the period. An amount of 0 is met from the start.
+ * A vow with no end date asks for no amount, so its row is just the count and unit, with no
+ * checkbox, and a weekly or monthly one notes what the period has so far.
  */
 @Composable
 internal fun VowCountRow(
@@ -104,7 +106,7 @@ internal fun VowCountRow(
         name = vowName(row),
         type = row.type,
         count = row.count,
-        target = row.amount,
+        target = row.amount ?: 0,
         done = row.met,
         draft = draft,
         onDraftTyped = onDraftTyped,
@@ -116,14 +118,15 @@ internal fun VowCountRow(
         onUndo = onUndo,
         onDoubleTap = onDoubleTap,
         locked = locked,
-        suffix = if (row.checkIn == CheckIn.DAY) stringResource(R.string.day_of_target, row.amount, unit) else unit,
+        suffix = row.amount?.takeIf { row.checkIn == CheckIn.DAY }?.let { stringResource(R.string.day_of_target, it, unit) } ?: unit,
         caption = if (row.checkIn == CheckIn.DAY && !row.expired) null else ({ VowCaption(row) }),
         maxDigits = VowCountDigits,
+        checkbox = !row.openEnded,
     )
 }
 
 /**
- * 本周 7 / 10 · 已到期, in small grey type with 已到期 in warning red. A daily row's period is the
+ * 本周 7 / 10 · 已到期, in small grey type with 已到期 in warning red; just 本周 7 with no end date. A daily row's period is the
  * day itself, so it shows only 已到期, and has no caption at all until then.
  */
 @Composable
@@ -133,7 +136,14 @@ private fun VowCaption(row: VowRow) {
         CheckIn.DAY -> null
         CheckIn.WEEK -> R.string.vows_period_week
         CheckIn.MONTH -> R.string.vows_period_month
-    }?.let { stringResource(R.string.vows_row_period, stringResource(it), row.periodProgress, row.amount) }
+    }?.let { period ->
+        val amount = row.amount
+        if (amount == null) {
+            stringResource(R.string.vows_row_period_open, stringResource(period), row.periodProgress)
+        } else {
+            stringResource(R.string.vows_row_period, stringResource(period), row.periodProgress, amount)
+        }
+    }
     val expired = stringResource(R.string.vows_expired)
     val warning = AppTheme.colors.warning
     val text = buildAnnotatedString {

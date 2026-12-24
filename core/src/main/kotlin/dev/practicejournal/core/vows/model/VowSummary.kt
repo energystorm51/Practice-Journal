@@ -11,23 +11,26 @@ data class VowSummary(
     val total: Int, // the total in force today
     val done: Int, // 已完成 carried over, plus everything recorded through today
     val startDate: LocalDate,
-    val endDate: LocalDate, // the current plan's last day
-    val daysLeft: Int, // from today to the end date, never below 0
+    val endDate: LocalDate?, // the current plan's last day; null for a vow with no end date
+    val daysLeft: Int?, // from today to the end date, never below 0; null with no end date
     val checkIn: CheckIn,
     val status: VowStatus,
     val current: CurrentPeriod?, // the period holding today; null before the start and once finished
     // The latest terms, which a change waiting for the next period has already replaced: the edit sheet shows these.
     val latestTotal: Int,
     val latestCarriedOver: Int,
-    val latestEndDate: LocalDate,
+    val latestEndDate: LocalDate?,
     val anchor: Anchor,
-)
+) {
+    /** Made with no end date: no amounts, never expires, and completes when 累计 reaches the total. */
+    val openEnded: Boolean get() = endDate == null
+}
 
 /** The check-in period holding today, both dates included. */
 data class CurrentPeriod(
     val start: LocalDate,
     val end: LocalDate,
-    val amount: Int,
+    val amount: Int?, // null for a vow with no end date, which asks for no amount
     val progress: Int, // recorded in it through today
-    val met: Boolean,
+    val met: Boolean, // false when there's no amount to meet
 )

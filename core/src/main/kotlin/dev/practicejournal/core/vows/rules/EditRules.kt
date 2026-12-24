@@ -6,18 +6,24 @@ import java.time.LocalDate
 /**
  * The terms for a change made [today]. It applies to the current period, or from the next if
  * that one is already met; either way the current period keeps its dates. Before the vow
- * starts it applies to everything. Save it with [withTerms].
+ * starts it applies to everything. A vow with no end date has no amounts, so a change to it
+ * always applies to the current period. Save it with [withTerms].
  */
 internal fun newTerms(
     vow: VowFacts,
     counts: Map<LocalDate, Int>,
     today: LocalDate,
     total: Int,
-    endDate: LocalDate,
+    endDate: LocalDate?,
     anchor: Anchor,
     carriedOver: Int,
 ): VowTerms {
     if (today < vow.startDate) return VowTerms(vow.startDate, vow.startDate, total, endDate, anchor, carriedOver)
+    if (vow.openEnded) {
+        // No amount to have met, so a change always applies to the current period.
+        val current = openPeriodOn(vow.checkIn, vow.startDate, today)
+        return VowTerms(current.start, current.end.plusDays(1), total, null, Anchor.START, carriedOver)
+    }
     val current = periodOn(vow.checkIn, plan(vow.checkIn, vow.terms), today)
     val next = current.end.plusDays(1)
     // Judged without any change already made in this period, so a correction isn't affected by

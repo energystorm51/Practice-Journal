@@ -51,7 +51,7 @@ class VowCountRowTest {
                     onDraftTyped = {},
                     onTick = {
                         ticks++
-                        row = weekly(today = row.count + (row.amount - row.periodProgress))
+                        row = weekly(today = row.count + (row.amount!! - row.periodProgress))
                     },
                     onUntick = { row = weekly(today = 0, earlierInWeek = row.periodProgress - row.count) },
                     onDone = {},
@@ -112,5 +112,13 @@ class VowCountRowTest {
 
         row = row.copy(expired = true)
         compose.onNodeWithText("已到期").assertExists()
+    }
+
+    @Test fun `a vow with no end date is just a count, with no checkbox, and its week so far`() {
+        row = weekly(today = 3).copy(amount = null, met = false)
+        show()
+        compose.onNodeWithTag(CHECKBOX_TAG).assertDoesNotExist()
+        compose.onNodeWithText("本周 7").assertExists()
+        compose.onNodeWithText("篇").assertExists()
     }
 }

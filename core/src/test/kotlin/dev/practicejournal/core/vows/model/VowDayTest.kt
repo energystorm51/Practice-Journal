@@ -1,6 +1,7 @@
 package dev.practicejournal.core.vows.model
 
 import dev.practicejournal.core.goals.model.PracticeType
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,4 +24,16 @@ class VowDayTest {
 
     @Test fun `a typed count that meets the last vow makes it enhanced`() =
         assertTrue(isEnhancedDay(lotus = true, listOf(row(true), row(false).withCount(1))))
+
+    @Test fun `a vow with no end date never counts towards the rays`() {
+        val open = row(false).copy(amount = null)
+        assertTrue(isEnhancedDay(lotus = true, listOf(row(true), open)))
+        assertFalse("only open vows", isEnhancedDay(lotus = true, listOf(open)))
+    }
+
+    @Test fun `typing into a vow with no end date moves its counts but never meets anything`() {
+        val typed = row(false).copy(amount = null).withCount(5)
+        assertEquals(5, typed.periodProgress)
+        assertFalse(typed.met)
+    }
 }

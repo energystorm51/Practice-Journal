@@ -25,6 +25,7 @@ internal fun parseCarried(text: String): Int? = if (text.isBlank()) 0 else parse
 /**
  * What stops a vow from being saved. The name is trimmed first, and is optional except for a
  * 其他 vow, which needs one to say what it is. 已完成 is optional and must be below the total.
+ * A null [deadline] is a vow with no end date.
  */
 internal fun vowProblems(
     type: PracticeType,
@@ -32,7 +33,7 @@ internal fun vowProblems(
     totalText: String,
     carriedText: String,
     start: LocalDate,
-    deadline: Deadline,
+    deadline: Deadline?,
 ): Set<VowProblem> =
     buildSet {
         val trimmed = name.trim()
@@ -47,5 +48,6 @@ internal fun vowProblems(
                 if (deadline.amount !in 1..MAX_DURATION) add(VowProblem.DURATION_INVALID)
             is Deadline.EndDate ->
                 if (deadline.date < start) add(VowProblem.END_BEFORE_START)
+            null -> Unit // no end date
         }
     }

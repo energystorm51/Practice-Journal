@@ -53,18 +53,27 @@ internal fun VowPeriodRow(period: VowPeriodView, checkIn: CheckIn, first: Boolea
     }
 }
 
-/** What a period asked for and what was done: ✓ when met, in warning colours when it fell short. */
+/**
+ * What a period asked for and what was done: ✓ when met, in warning colours when it fell short.
+ * A vow with no end date asks for nothing, so its periods show only what was done.
+ */
 @Composable
 private fun PeriodValue(period: VowPeriodView) {
     val colors = AppTheme.colors
+    val amount = period.amount
+    if (amount == null) {
+        val color = if (period.state == PeriodState.CURRENT) colors.textPrimary else colors.textSecondary
+        Text(period.progress.toString(), style = AppTheme.type.body, color = color)
+        return
+    }
     val (text, color) = when {
-        period.state == PeriodState.PLANNED -> stringResource(R.string.vows_period_planned, period.amount) to colors.textSecondary
-        period.amount == 0 -> stringResource(R.string.vows_period_nothing) to colors.textSecondary
+        period.state == PeriodState.PLANNED -> stringResource(R.string.vows_period_planned, amount) to colors.textSecondary
+        amount == 0 -> stringResource(R.string.vows_period_nothing) to colors.textSecondary
         period.state == PeriodState.CURRENT ->
-            stringResource(R.string.vows_period_done, period.progress, period.amount) to colors.textPrimary
-        period.progress >= period.amount ->
-            stringResource(R.string.vows_period_met, period.progress, period.amount) to colors.accentText
-        else -> stringResource(R.string.vows_period_done, period.progress, period.amount) to colors.warning
+            stringResource(R.string.vows_period_done, period.progress, amount) to colors.textPrimary
+        period.progress >= amount ->
+            stringResource(R.string.vows_period_met, period.progress, amount) to colors.accentText
+        else -> stringResource(R.string.vows_period_done, period.progress, amount) to colors.warning
     }
     Text(text, style = AppTheme.type.body, color = color)
 }
