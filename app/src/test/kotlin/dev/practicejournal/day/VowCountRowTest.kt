@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -120,5 +121,10 @@ class VowCountRowTest {
         compose.onNodeWithTag(CHECKBOX_TAG).assertDoesNotExist()
         compose.onNodeWithText("本周 7").assertExists()
         compose.onNodeWithText("篇").assertExists()
+    }
+
+    @Test fun `a vow row carries the 许愿 marker after its name`() {
+        show()
+        compose.onNodeWithContentDescription("许愿").assertExists()
     }
 }

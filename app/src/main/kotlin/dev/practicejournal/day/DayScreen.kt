@@ -43,16 +43,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.practicejournal.R
 import dev.practicejournal.components.CircleIconButton
+import dev.practicejournal.components.TypeGroupHeader
 import dev.practicejournal.components.dateWithWeekday
-import dev.practicejournal.components.nameRes
 import dev.practicejournal.components.unitRes
 import dev.practicejournal.components.vowName
-import dev.practicejournal.core.days.model.GoalGroup
 import dev.practicejournal.core.goals.model.PracticeType
 import dev.practicejournal.theme.AppTheme
 import java.time.LocalDate
 
-/** One day: its date, the progress ring, each due goal's count (spec §4.2), then the day's vows. */
+/** One day: its date, the progress ring, then one card per type with its due goals' counts (spec §4.2) and its vows. */
 @Composable
 fun DayScreen(
     onOpenDay: (LocalDate) -> Unit,
@@ -149,25 +148,9 @@ fun DayScreen(
                     onCelebrationShown = viewModel::onCelebrationShown,
                     onRaysShown = viewModel::onRaysShown,
                 )
-                state.groups.forEach { group ->
-                    GoalGroupCard(
+                state.typeGroups.forEach { group ->
+                    DayGroupCard(
                         group = group,
-                        drafts = state.drafts,
-                        quick = quick,
-                        canQuickEdit = !state.editing && quick == null,
-                        onDone = focus::release,
-                        onDraftTyped = viewModel::onDraftTyped,
-                        onTick = viewModel::onTick,
-                        onUntick = viewModel::onUntick,
-                        onQuickEdit = viewModel::onQuickEdit,
-                        onQuickTyped = viewModel::onQuickTyped,
-                        onQuickSave = { focus.release(); viewModel.onQuickSave() },
-                        onQuickUndo = { focus.release(); viewModel.onQuickUndo() },
-                    )
-                }
-                if (state.vows.isNotEmpty()) {
-                    VowsCard(
-                        rows = state.vows,
                         drafts = state.drafts,
                         quick = quick,
                         canQuickEdit = !state.editing && quick == null,
@@ -325,9 +308,10 @@ private fun DateTitle(
     }
 }
 
+/** One type's card: its header, then that day's goals of the type and its vows, goals first. */
 @Composable
-private fun GoalGroupCard(
-    group: GoalGroup,
+internal fun DayGroupCard(
+    group: DayGroup,
     drafts: Map<RowKey, String>?,
     quick: QuickEdit?,
     canQuickEdit: Boolean,
@@ -341,42 +325,59 @@ private fun GoalGroupCard(
     onQuickUndo: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Text(
-            stringResource(group.type.nameRes),
-            style = AppTheme.type.label,
-            color = AppTheme.colors.textSecondary,
-            modifier = Modifier.padding(bottom = AppTheme.spacing.s),
-        )
+        TypeGroupHeader(group.type)
         Surface(
             shape = AppTheme.shapes.card,
             color = AppTheme.colors.surface,
             border = BorderStroke(DividerDefaults.Thickness, AppTheme.colors.border),
         ) {
             Column {
-                group.goals.forEachIndexed { i, goal ->
+                group.rows.forEachIndexed { i, dayRow ->
                     if (i > 0) HorizontalDivider(color = AppTheme.colors.border)
-                    val key = RowKey.Goal(goal.goalId)
+                    val key = dayRow.key
                     val open = quick?.takeIf { it.key == key }
-                    CountRow(
-                        name = goal.name,
-                        type = goal.type,
-                        count = goal.count,
-                        target = goal.target,
-                        done = goal.done,
-                        draft = open?.draft ?: drafts?.get(key),
-                        onDraftTyped = { if (open != null) onQuickTyped(it) else onDraftTyped(key, it) },
-                        onTick = { onTick(key) },
-                        onUntick = { onUntick(key) },
-                        onDone = if (open != null) onQuickSave else onDone,
-                        undoTo = open?.saved,
-                        onUndo = onQuickUndo,
-                        onDoubleTap = if (canQuickEdit) ({ onQuickEdit(key) }) else null,
-                        locked = quick != null,
-                        modifier = Modifier
-                            // The open row's faint tint: the screen's own background on the white card.
-                            .then(if (open != null) Modifier.background(AppTheme.colors.background) else Modifier)
-                            .padding(horizontal = AppTheme.spacing.l, vertical = AppTheme.spacing.s),
-                    )
+                    val draft = open?.draft ?: drafts?.get(key)
+                    val onTyped: (String) -> Unit = { if (open != null) onQuickTyped(it) else onDraftTyped(key, it) }
+                    val doubleTap = if (canQuickEdit) ({ onQuickEdit(key) }) else null
+                    val rowModifier = Modifier
+                        // The open row's faint tint: the screen's own background on the white card.
+                        .then(if (open != null) Modifier.background(AppTheme.colors.background) else Modifier)
+                        .padding(horizontal = AppTheme.spacing.l, vertical = AppTheme.spacing.s)
+                    when (dayRow) {
+                        is DayRow.Goal -> {
+                            val goal = dayRow.goal
+                            CountRow(
+                                name = goal.name,
+                                type = goal.type,
+                                count = goal.count,
+                                target = goal.target,
+                                done = goal.done,
+                                draft = draft,
+                                onDraftTyped = onTyped,
+                                onTick = { onTick(key) },
+                                onUntick = { onUntick(key) },
+                                onDone = if (open != null) onQuickSave else onDone,
+                                undoTo = open?.saved,
+                                onUndo = onQuickUndo,
+                                onDoubleTap = doubleTap,
+                                locked = quick != null,
+                                modifier = rowModifier,
+                            )
+                        }
+                        is DayRow.Vow -> VowCountRow(
+                            row = dayRow.row,
+                            draft = draft,
+                            onDraftTyped = onTyped,
+                            onTick = { onTick(key) },
+                            onUntick = { onUntick(key) },
+                            onDone = if (open != null) onQuickSave else onDone,
+                            undoTo = open?.saved,
+                            onUndo = onQuickUndo,
+                            onDoubleTap = doubleTap,
+                            locked = quick != null,
+                            modifier = rowModifier,
+                        )
+                    }
                 }
             }
         }

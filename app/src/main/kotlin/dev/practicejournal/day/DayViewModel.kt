@@ -38,7 +38,7 @@ data class DayUiState(
     val total: Int = 0,
     /** In edit mode, the ring and the ticks follow the boxes, not what's saved. */
     val groups: List<GoalGroup> = emptyList(),
-    /** The vows kept on this day, below the goals. They don't count towards the ring. */
+    /** The vows kept on this day, each shown in its type's group after the goals. They don't count towards the ring. */
     val vows: List<VowRow> = emptyList(),
     /** Non-null in edit mode: each box's text by row. */
     val drafts: Map<RowKey, String>? = null,
@@ -54,6 +54,9 @@ data class DayUiState(
     val rays: Int = 0,
 ) {
     val editing: Boolean get() = drafts != null
+
+    /** The goals and vows together, one group per type, as the screen draws them. */
+    val typeGroups: List<DayGroup> get() = dayGroups(groups, vows)
 
     /** Whether there's any count on this day to edit. */
     val hasRows: Boolean get() = total > 0 || vows.isNotEmpty()

@@ -1,17 +1,13 @@
 package dev.practicejournal.day
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DividerDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -26,66 +22,13 @@ import dev.practicejournal.theme.AppTheme
 /** The most digits a vow's count can have: a whole period's amount can go on one day. */
 private val VowCountDigits = VowLimits.MAX_TOTAL.toString().length
 
-/** 许愿: the day's vows under its goals, each a row like a goal's, in one card. */
-@Composable
-internal fun VowsCard(
-    rows: List<VowRow>,
-    drafts: Map<RowKey, String>?,
-    quick: QuickEdit?,
-    canQuickEdit: Boolean,
-    onDraftTyped: (RowKey, String) -> Unit,
-    onTick: (RowKey) -> Unit,
-    onUntick: (RowKey) -> Unit,
-    onDone: () -> Unit,
-    onQuickEdit: (RowKey) -> Unit,
-    onQuickTyped: (String) -> Unit,
-    onQuickSave: () -> Unit,
-    onQuickUndo: () -> Unit,
-) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(
-            stringResource(R.string.day_vows),
-            style = AppTheme.type.label,
-            color = AppTheme.colors.textSecondary,
-            modifier = Modifier.padding(bottom = AppTheme.spacing.s),
-        )
-        Surface(
-            shape = AppTheme.shapes.card,
-            color = AppTheme.colors.surface,
-            border = BorderStroke(DividerDefaults.Thickness, AppTheme.colors.border),
-        ) {
-            Column {
-                rows.forEachIndexed { i, row ->
-                    if (i > 0) HorizontalDivider(color = AppTheme.colors.border)
-                    val key = RowKey.Vow(row.id)
-                    val open = quick?.takeIf { it.key == key }
-                    VowCountRow(
-                        row = row,
-                        draft = open?.draft ?: drafts?.get(key),
-                        onDraftTyped = { if (open != null) onQuickTyped(it) else onDraftTyped(key, it) },
-                        onTick = { onTick(key) },
-                        onUntick = { onUntick(key) },
-                        onDone = if (open != null) onQuickSave else onDone,
-                        undoTo = open?.saved,
-                        onUndo = onQuickUndo,
-                        onDoubleTap = if (canQuickEdit) ({ onQuickEdit(key) }) else null,
-                        locked = quick != null,
-                        modifier = Modifier
-                            .then(if (open != null) Modifier.background(AppTheme.colors.background) else Modifier)
-                            .padding(horizontal = AppTheme.spacing.l, vertical = AppTheme.spacing.s),
-                    )
-                }
-            }
-        }
-    }
-}
-
 /**
  * One vow on the day. A daily vow reads like a goal: the day's count against its amount. A weekly
  * or monthly one shows the day's count, and its checkbox follows the whole period: it stays ticked
  * after a 0 here if earlier days already met the period. An amount of 0 is met from the start.
  * A vow with no end date asks for no amount, so its row is just the count and unit, with no
- * checkbox, and a weekly or monthly one notes what the period has so far.
+ * checkbox, and a weekly or monthly one notes what the period has so far. The 许愿 lamp after its
+ * name tells it from a goal in the same type group.
  */
 @Composable
 internal fun VowCountRow(
@@ -122,6 +65,7 @@ internal fun VowCountRow(
         caption = if (row.checkIn == CheckIn.DAY && !row.expired) null else ({ VowCaption(row) }),
         maxDigits = VowCountDigits,
         checkbox = !row.recordsOnly,
+        nameMarker = { VowMarker() },
     )
 }
 
@@ -155,3 +99,16 @@ private fun VowCaption(row: VowRow) {
     }
     Text(text, style = AppTheme.type.label, color = AppTheme.colors.textSecondary)
 }
+
+/** The small 许愿 lamp after a vow's name; TalkBack reads it as 许愿. */
+@Composable
+private fun VowMarker() {
+    Icon(
+        painterResource(R.drawable.ic_tab_vows),
+        contentDescription = stringResource(R.string.day_vow_marker),
+        tint = AppTheme.colors.accentText,
+        modifier = Modifier.size(VowMarkerSize),
+    )
+}
+
+private val VowMarkerSize = 14.dp

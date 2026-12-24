@@ -104,6 +104,7 @@ fun CountRow(
     caption: (@Composable () -> Unit)? = null,
     maxDigits: Int = GoalCountDigits,
     checkbox: Boolean = true,
+    nameMarker: (@Composable () -> Unit)? = null,
 ) {
     val doneLabel = stringResource(R.string.day_done_for, name)
     val editLabel = stringResource(R.string.day_edit)
@@ -115,13 +116,9 @@ fun CountRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.s),
     ) {
-        if (caption == null) {
-            Text(name, style = AppTheme.type.body, color = AppTheme.colors.textPrimary, modifier = Modifier.weight(1f))
-        } else {
-            Column(Modifier.weight(1f)) {
-                Text(name, style = AppTheme.type.body, color = AppTheme.colors.textPrimary)
-                caption()
-            }
+        Column(Modifier.weight(1f)) {
+            RowName(name, nameMarker)
+            caption?.invoke()
         }
         if (draft == null) {
             Text(
@@ -208,6 +205,19 @@ private fun UndoButton(saved: Int, onUndo: () -> Unit) {
             color = AppTheme.colors.textSecondary,
             modifier = Modifier.padding(start = AppTheme.spacing.xs),
         )
+    }
+}
+
+/** The row's name, with [marker] just after it on the same line when there is one. */
+@Composable
+private fun RowName(name: String, marker: (@Composable () -> Unit)?) {
+    if (marker == null) {
+        Text(name, style = AppTheme.type.body, color = AppTheme.colors.textPrimary)
+        return
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.xs)) {
+        Text(name, style = AppTheme.type.body, color = AppTheme.colors.textPrimary, modifier = Modifier.weight(1f, fill = false))
+        marker()
     }
 }
 

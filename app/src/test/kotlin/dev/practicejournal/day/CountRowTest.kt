@@ -78,6 +78,11 @@ class CountRowTest {
         }
     }
 
+    @Test fun `a goal row has no 许愿 marker`() {
+        show(start = 0)
+        compose.onNodeWithContentDescription("许愿").assertDoesNotExist()
+    }
+
     @Test fun `outside edit mode the count is plain text`() {
         show(7)
         compose.onNodeWithTag(COUNT_TEXT_TAG).assertTextEquals("7")
