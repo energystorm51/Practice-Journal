@@ -53,10 +53,11 @@ class VowSheetStateTest {
 
     private suspend fun VowSheetState.opened(): VowForm = form.first { it != null }!!
 
-    /** A new vow of 100 over 10 days, typed and ready for 下一步. */
+    /** A new vow of 100 over 10 days, its deadline switched on, typed and ready for 下一步. */
     private suspend fun VowSheetState.readyToCreate(): VowForm {
         openCreate()
         opened()
+        onHasDeadlineChange(true)
         onTotalChange("100")
         onDurationChange("10")
         return form.first { it!!.canGoNext }!!
@@ -133,6 +134,7 @@ class VowSheetStateTest {
     @Test fun `the estimate waits for typing to pause`() = withSheet { sheet ->
         sheet.openCreate()
         advanceUntilIdle()
+        sheet.onHasDeadlineChange(true)
         sheet.onTotalChange("100")
         sheet.onDurationChange("10")
         advanceUntilIdle()
@@ -148,6 +150,7 @@ class VowSheetStateTest {
     @Test fun `已完成 must be below the total, and the estimate shares what's left`() = withSheet { sheet ->
         sheet.openCreate()
         advanceUntilIdle()
+        sheet.onHasDeadlineChange(true)
         sheet.onTotalChange("100")
         sheet.onDurationChange("10")
         sheet.onCarriedChange("100")
@@ -299,6 +302,14 @@ class VowSheetStateTest {
         advanceUntilIdle()
         assertEquals(LocalDate.of(2026, 12, 31), sheet.form.value!!.shownCompletion)
         assertEquals(id, sheet.form.value!!.vowId)
+    }
+
+    @Test fun `a new vow starts without a deadline, and editing keeps the vow's own`() = withSheet { sheet ->
+        sheet.openCreate()
+        assertFalse(sheet.opened().hasDeadline)
+        sheet.onDismiss()
+        sheet.openEdit(savedVow())
+        assertTrue(sheet.form.first { it?.mode == VowSheetMode.EDIT }!!.hasDeadline)
     }
 
     @Test fun `editing starts from the latest total and end date`() = withSheet { sheet ->

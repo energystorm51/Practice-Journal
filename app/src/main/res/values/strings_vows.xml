@@ -56,6 +56,9 @@
     <string name="vows_field_start">开始</string>
     <string name="vows_field_deadline">期限</string>
     <string name="vows_field_has_deadline">设定期限</string>
+    <!-- After the label of a field that must be filled, in red; screen readers hear the label as 总数（必填） instead. Label. -->
+    <string name="vows_required_mark">\u0020*</string>
+    <string name="vows_field_required">%1$s（必填）</string>
     <!-- A vow with no end date's optional fixed amount per check-in period, and its hint: 每周数量（可选）. Check-in. -->
     <string name="vows_field_period_amount">每期数量</string>
     <string name="vows_field_period_amount_hint">%1$s数量（可选）</string>

@@ -71,7 +71,7 @@ class VowSheetState(
             mode = VowSheetMode.CREATE, vowId = null, today = today, type = PracticeType.NIANJING, name = "",
             totalText = "", start = today, deadlineChoice = DeadlineChoice.DURATION, durationText = "",
             durationUnit = DurationUnit.MONTH, endDate = today.plusMonths(1), checkIn = CheckIn.DAY, countFrom = today,
-            opening = opening,
+            opening = opening, hasDeadline = false,
         )
     }
 

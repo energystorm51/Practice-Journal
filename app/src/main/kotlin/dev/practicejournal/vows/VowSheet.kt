@@ -37,6 +37,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.key
 import androidx.compose.ui.platform.LocalResources
@@ -102,7 +109,7 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
     }
 
     if (!extending) {
-        Section(stringResource(R.string.vows_field_type)) {
+        Section(stringResource(R.string.vows_field_type), required = true) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.s)) {
                 PracticeType.entries.forEach { type ->
                     FilterChip(
@@ -130,7 +137,7 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
             value = form.name,
             onValueChange = sheet::onNameChange,
             enabled = editable,
-            label = { Text(stringResource(R.string.vows_field_name)) },
+            label = { FieldLabel(stringResource(R.string.vows_field_name), required = form.type == PracticeType.OTHER) },
             placeholder = { Text(placeholder) },
             singleLine = true,
             isError = nameProblem != null,
@@ -143,7 +150,7 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
             value = form.totalText,
             onValueChange = sheet::onTotalChange,
             enabled = editable,
-            label = { Text(stringResource(R.string.vows_field_total)) },
+            label = { FieldLabel(stringResource(R.string.vows_field_total), required = true) },
             suffix = { Text(stringResource(form.type.unitRes)) },
             singleLine = true,
             isError = VowProblem.TOTAL_INVALID in problems,
@@ -172,6 +179,7 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
         )
         DateRow(
             label = stringResource(R.string.vows_field_start),
+            required = true,
             date = form.start,
             today = form.today,
             enabled = creating && editable,
@@ -201,7 +209,7 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
         }
     }
 
-    if (form.hasDeadline) DeadlineSection(form, problems, sheet) else if (!extending) PeriodAmountField(form, problems, sheet)
+    if (form.hasDeadline) DeadlineSection(form, problems, sheet)
 
     if (!extending) {
         Section(stringResource(R.string.vows_field_check_in)) {
@@ -229,6 +237,8 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
                 )
             }
         }
+        // Optional, and only for a vow with no end date: a fixed amount each check-in period chosen above.
+        if (!form.hasDeadline) PeriodAmountField(form, problems, sheet)
     }
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -270,7 +280,7 @@ private fun DeadlineSection(form: VowForm, problems: Set<VowProblem>, sheet: Vow
                     value = form.durationText,
                     onValueChange = sheet::onDurationChange,
                     enabled = editable,
-                    label = { Text(stringResource(R.string.vows_field_duration)) },
+                    label = { FieldLabel(stringResource(R.string.vows_field_duration), required = true) },
                     singleLine = true,
                     isError = VowProblem.DURATION_INVALID in problems,
                     supportingText = problemText(VowProblem.DURATION_INVALID in problems) {
@@ -285,6 +295,7 @@ private fun DeadlineSection(form: VowForm, problems: Set<VowProblem>, sheet: Vow
             DeadlineChoice.END_DATE -> {
                 DateRow(
                     label = stringResource(R.string.vows_deadline_end_date),
+                    required = true,
                     date = form.endDate,
                     today = form.today,
                     enabled = editable,
@@ -367,11 +378,41 @@ private fun UnitPicker(unit: DurationUnit, onPick: (DurationUnit) -> Unit, enabl
 }
 
 @Composable
-private fun Section(label: String, content: @Composable () -> Unit) {
+private fun Section(label: String, required: Boolean = false, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.s)) {
-        Text(label, style = AppTheme.type.label, color = AppTheme.colors.textSecondary)
+        FieldLabel(label, required, style = AppTheme.type.label, color = AppTheme.colors.textSecondary)
         content()
     }
+}
+
+/**
+ * A field's label. One that must be filled gets a red * after it, and is read out as
+ * "…（必填）" rather than the star.
+ */
+@Composable
+internal fun FieldLabel(
+    label: String,
+    required: Boolean,
+    modifier: Modifier = Modifier,
+    style: TextStyle = LocalTextStyle.current,
+    color: Color = Color.Unspecified,
+) {
+    if (!required) {
+        Text(label, modifier, style = style, color = color)
+        return
+    }
+    val mark = stringResource(R.string.vows_required_mark)
+    val spoken = stringResource(R.string.vows_field_required, label)
+    val warning = AppTheme.colors.warning
+    Text(
+        buildAnnotatedString {
+            append(label)
+            withStyle(SpanStyle(color = warning)) { append(mark) }
+        },
+        modifier.clearAndSetSemantics { contentDescription = spoken },
+        style = style,
+        color = color,
+    )
 }
 
 @Composable

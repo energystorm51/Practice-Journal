@@ -1,10 +1,13 @@
 package dev.practicejournal.vows
 
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.ComponentDialog
+import dev.practicejournal.core.goals.model.PracticeType
 import dev.practicejournal.testing.TestRepositories
 import dev.practicejournal.theme.AppTheme
 import java.time.LocalDate
@@ -94,5 +97,36 @@ class VowSheetBackTest {
         settle()
         compose.onNodeWithText("每天 15 ", substring = true).assertExists()
         compose.onNodeWithText("预计 2026-12-26 完成").assertExists()
+    }
+
+    @Test fun `required fields are marked, and read out as 必填`() {
+        val sheet = VowSheetState(repositories.vows, flowOf(today), scope)
+        compose.setContent {
+            AppTheme {
+                val form by sheet.form.collectAsStateWithLifecycle()
+                VowSheet(form, sheet)
+            }
+        }
+        sheet.openCreate()
+        settle()
+        listOf("类型", "总数", "开始").forEach {
+            compose.onNodeWithContentDescription("$it（必填）", useUnmergedTree = true).assertExists()
+        }
+        listOf("检查周期", "名称", "已完成", "每期数量", "时长", "截止日期").forEach {
+            compose.onNodeWithContentDescription("$it（必填）", useUnmergedTree = true).assertDoesNotExist()
+        }
+        // 每期数量 sits under 检查周期.
+        val checkInTop = compose.onNodeWithText("检查周期", useUnmergedTree = true).getUnclippedBoundsInRoot().top
+        val amountTop = compose.onNodeWithText("每期数量", useUnmergedTree = true).getUnclippedBoundsInRoot().top
+        assertTrue(amountTop > checkInTop)
+
+        sheet.onTypeChange(PracticeType.OTHER)
+        sheet.onHasDeadlineChange(true)
+        settle()
+        compose.onNodeWithContentDescription("名称（必填）", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("时长（必填）", useUnmergedTree = true).assertExists()
+        sheet.onDeadlineChoice(DeadlineChoice.END_DATE)
+        settle()
+        compose.onNodeWithContentDescription("截止日期（必填）", useUnmergedTree = true).assertExists()
     }
 }

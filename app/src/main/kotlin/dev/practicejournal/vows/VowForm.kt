@@ -63,7 +63,7 @@ data class VowForm(
     val shownTotal: Int? = null,
     /** 已完成: what was done before the vow was recorded here, such as on paper. Blank for 0. */
     val carriedText: String = "",
-    /** 设定期限: off for a vow with no end date. */
+    /** 设定期限: off for a vow with no end date, as a new vow starts. */
     val hasDeadline: Boolean = true,
     /** 每期数量: a vow with no end date's fixed amount per period. Blank for none, which just records. */
     val periodAmountText: String = "",

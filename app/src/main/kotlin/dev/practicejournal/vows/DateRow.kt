@@ -30,9 +30,19 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** A label with a date at the right, （今天） after it when it's today; tapping it opens a date picker. */
+/**
+ * A label with a date at the right, （今天） after it when it's today; tapping it opens a date
+ * picker. A [required] one's label is marked as one that must be filled.
+ */
 @Composable
-internal fun DateRow(label: String, date: LocalDate, today: LocalDate, enabled: Boolean, onPick: (LocalDate) -> Unit) {
+internal fun DateRow(
+    label: String,
+    date: LocalDate,
+    today: LocalDate,
+    enabled: Boolean,
+    onPick: (LocalDate) -> Unit,
+    required: Boolean = false,
+) {
     var picking by remember { mutableStateOf(false) }
     val valueColor = if (enabled) AppTheme.colors.textPrimary else AppTheme.colors.textSecondary
     Row(
@@ -44,7 +54,7 @@ internal fun DateRow(label: String, date: LocalDate, today: LocalDate, enabled: 
             .padding(vertical = AppTheme.spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = AppTheme.type.body, color = AppTheme.colors.textSecondary, modifier = Modifier.weight(1f))
+        FieldLabel(label, required, Modifier.weight(1f), style = AppTheme.type.body, color = AppTheme.colors.textSecondary)
         val value = dateNumeric(date)
         Text(
             if (date == today) stringResource(R.string.vows_date_today, value) else value,
