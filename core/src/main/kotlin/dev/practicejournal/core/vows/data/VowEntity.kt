@@ -18,7 +18,7 @@ internal data class VowEntity(
     @ColumnInfo(name = "practiceType") val type: PracticeType,
     val name: String?,
     val startDate: LocalDate,
-    val checkIn: CheckIn,
+    val checkIn: CheckIn?, // null only for a vow with no end date that has no check-in period
     val sortOrder: Int,
     val closedDate: LocalDate? = null,
     val expiryPromptedFor: LocalDate? = null,

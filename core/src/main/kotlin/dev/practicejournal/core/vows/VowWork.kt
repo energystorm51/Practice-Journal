@@ -222,7 +222,7 @@ private fun termsOn(terms: List<VowTerms>, date: LocalDate): VowTerms =
 internal fun String.cleanName(): String? = trim().ifEmpty { null }
 
 internal fun VowEntity.toFacts(terms: List<VowTerms>) =
-    VowFacts(id, type, name, startDate, checkIn, sortOrder, closedDate, expiryPromptedFor, terms)
+    VowFacts(id, type, name, startDate, requireNotNull(checkIn), sortOrder, closedDate, expiryPromptedFor, terms)
 
 internal fun VowTermsEntity.toTerms() = VowTerms(effectiveFrom, periodsFrom, total, endDate, anchor, carriedOver, periodAmount)
 

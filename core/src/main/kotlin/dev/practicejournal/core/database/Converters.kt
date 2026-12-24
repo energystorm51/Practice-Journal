@@ -16,9 +16,9 @@ internal class Converters {
 
     @TypeConverter fun codeToType(code: String): PracticeType = PracticeType.fromCode(code)
 
-    @TypeConverter fun checkInToCode(checkIn: CheckIn): String = checkIn.code
+    @TypeConverter fun checkInToCode(checkIn: CheckIn?): String? = checkIn?.code
 
-    @TypeConverter fun codeToCheckIn(code: String): CheckIn = CheckIn.fromCode(code)
+    @TypeConverter fun codeToCheckIn(code: String?): CheckIn? = code?.let(CheckIn::fromCode)
 
     @TypeConverter fun anchorToCode(anchor: Anchor): String = anchor.code
 

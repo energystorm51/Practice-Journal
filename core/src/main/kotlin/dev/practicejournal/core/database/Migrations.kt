@@ -119,3 +119,34 @@ internal val MIGRATION_7_8 = object : Migration(7, 8) {
         connection.execSQL("DELETE FROM vow WHERE practiceType = 'duren'")
     }
 }
+
+/**
+ * Version 8 → 9: a vow with no end date may have no check-in period, so vow.checkIn may be null.
+ * SQLite can't drop NOT NULL from a column, so the table is rebuilt with every row copied as it
+ * was. vow_terms and vow_count point at vow by name, so they follow the new table. Room turns
+ * foreign keys on only after migrating, so the rebuild checks them itself, and it keeps the
+ * highest id ever handed out, so a removed vow's id is never used again.
+ */
+internal val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(connection: SQLiteConnection) {
+        val lastId = connection.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'vow'").use {
+            if (it.step()) it.getLong(0) else 0L
+        }
+        connection.execSQL(
+            "CREATE TABLE `_new_vow` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `practiceType` TEXT NOT NULL, " +
+                "`name` TEXT, `startDate` TEXT NOT NULL, `checkIn` TEXT, `sortOrder` INTEGER NOT NULL, " +
+                "`closedDate` TEXT, `expiryPromptedFor` TEXT)",
+        )
+        connection.execSQL(
+            "INSERT INTO _new_vow (id, practiceType, name, startDate, checkIn, sortOrder, closedDate, expiryPromptedFor) " +
+                "SELECT id, practiceType, name, startDate, checkIn, sortOrder, closedDate, expiryPromptedFor FROM vow",
+        )
+        connection.execSQL("DROP TABLE vow")
+        connection.execSQL("ALTER TABLE _new_vow RENAME TO vow")
+        connection.execSQL("UPDATE sqlite_sequence SET seq = MAX(seq, $lastId) WHERE name = 'vow'")
+        connection.execSQL("INSERT INTO sqlite_sequence (name, seq) SELECT 'vow', $lastId WHERE $lastId > 0 AND NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'vow')")
+        connection.prepare("PRAGMA foreign_key_check").use { check ->
+            check(!check.step()) { "vow rebuild broke a foreign key in ${check.getText(0)}" }
+        }
+    }
+}

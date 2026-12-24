@@ -332,6 +332,44 @@ class DatabaseTest {
         assertEquals(listOf("1 2026-12-02 7"), rows("SELECT * FROM vow_count"))
     }
 
+    @Test fun `version 8 to 9 keeps every vow, term and count, and allows a vow with no check-in`() {
+        migrations.createDatabase(MIGRATION_DB, 8).use {
+            it.execSQL(
+                "INSERT INTO vow (id, practiceType, name, startDate, checkIn, sortOrder, closedDate, expiryPromptedFor) VALUES " +
+                    "(1, 'baihua', '白话', '2026-12-01', 'week', 0, NULL, NULL), " +
+                    "(4, 'nianjing', NULL, '2026-11-01', 'day', 1, '2026-12-05', '2026-11-30')",
+            )
+            it.execSQL(
+                "INSERT INTO vow_terms (vowId, effectiveFrom, periodsFrom, total, endDate, anchor, carriedOver, periodAmount) VALUES " +
+                    "(1, '2026-12-01', '2026-12-01', 100, NULL, 'start', 3, 20), " +
+                    "(4, '2026-11-01', '2026-11-01', 30, '2026-11-30', 'end', 0, NULL)",
+            )
+            it.execSQL("INSERT INTO vow_count (vowId, date, count) VALUES (1, '2026-12-02', 7), (4, '2026-11-02', 1)")
+            // A vow made and later wiped: its id must not be handed out again.
+            it.execSQL("INSERT INTO vow (id, practiceType, name, startDate, checkIn, sortOrder) VALUES (9, 'other', 'x', '2026-12-01', 'day', 2)")
+            it.execSQL("DELETE FROM vow WHERE id = 9")
+        }
+
+        val migrated = migrations.runMigrationsAndValidate(MIGRATION_DB, 9, true, MIGRATION_8_9)
+
+        fun rows(sql: String) = mutableListOf<String>().also { out ->
+            migrated.query(sql).use { c ->
+                while (c.moveToNext()) out += (0 until c.columnCount).joinToString(" ") { "${c.getString(it)}" }
+            }
+        }
+        assertEquals(
+            listOf("1 baihua 白话 2026-12-01 week 0 null null", "4 nianjing null 2026-11-01 day 1 2026-12-05 2026-11-30"),
+            rows("SELECT * FROM vow ORDER BY id"),
+        )
+        assertEquals(
+            listOf("1 2026-12-01 2026-12-01 100 null start 3 20", "4 2026-11-01 2026-11-01 30 2026-11-30 end 0 null"),
+            rows("SELECT * FROM vow_terms ORDER BY vowId"),
+        )
+        assertEquals(listOf("1 2026-12-02 7", "4 2026-11-02 1"), rows("SELECT * FROM vow_count ORDER BY vowId"))
+        migrated.execSQL("INSERT INTO vow (practiceType, name, startDate, checkIn, sortOrder) VALUES ('chanhui', NULL, '2026-12-10', NULL, 3)")
+        assertEquals(listOf("10 null"), rows("SELECT id, checkIn FROM vow WHERE practiceType = 'chanhui'"))
+    }
+
     @Test fun `the app opens a version 1 file through every migration`() = runTest {
         migrations.createDatabase(MIGRATION_DB, 1).use {
             it.execSQL("INSERT INTO goal (id, practiceType, name, startDate) VALUES (1, 'nianjing', '大悲咒', '2026-12-01')")
