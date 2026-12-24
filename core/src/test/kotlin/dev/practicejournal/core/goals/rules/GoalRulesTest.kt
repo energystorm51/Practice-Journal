@@ -65,10 +65,10 @@ class GoalRulesTest {
         assertEquals(d("12-11"), editTakesEffect(today = d("12-10"), todaysCount = 30, todaysTarget = 21))
 
     @Test fun `practice type codes are fixed`() =
-        assertEquals(listOf("nianjing", "xiaofangzi", "baihua", "duren", "other"), PracticeType.entries.map { it.code })
+        assertEquals(listOf("nianjing", "xiaofangzi", "baihua", "chanhui", "other"), PracticeType.entries.map { it.code })
 
-    @Test fun `only 度人 is kept out of daily goals`() =
-        assertEquals(listOf(PracticeType.DUREN), PracticeType.entries.filterNot { it.forDailyGoals })
+    @Test fun `only 忏悔 is kept out of daily goals`() =
+        assertEquals(listOf(PracticeType.CHANHUI), PracticeType.entries.filterNot { it.forDailyGoals })
 
     @Test fun `practice type comes back from its code`() =
         PracticeType.entries.forEach { assertEquals(it, PracticeType.fromCode(it.code)) }

@@ -2,7 +2,7 @@ package dev.practicejournal.core.vows
 
 import dev.practicejournal.core.days.DaysRepository
 import dev.practicejournal.core.days.data.GoalCountEntity
-import dev.practicejournal.core.goals.model.PracticeType.DUREN
+import dev.practicejournal.core.goals.model.PracticeType.CHANHUI
 import dev.practicejournal.core.goals.model.PracticeType.NIANJING
 import dev.practicejournal.core.testing.SettableClock
 import dev.practicejournal.core.testing.adelaide
@@ -243,11 +243,11 @@ class VowsRepositoryTest {
         assertEquals(listOf(expired), vows.toPrompt.first().map { it.id })
     }
 
-    @Test fun `a 度人 vow reads back with its type`() = runTest {
+    @Test fun `a 忏悔 vow reads back with its type`() = runTest {
         db.vowDao().insertVowWithTerms(
-            VowEntity(type = DUREN, name = null, startDate = date("12-01"), checkIn = CheckIn.MONTH, sortOrder = 0),
+            VowEntity(type = CHANHUI, name = null, startDate = date("12-01"), checkIn = CheckIn.MONTH, sortOrder = 0),
             VowTermsEntity(0, date("12-01"), date("12-01"), 12, LocalDate.parse("2027-11-30"), Anchor.START),
         )
-        assertEquals(DUREN, vows.list.first().active.single().type)
+        assertEquals(CHANHUI, vows.list.first().active.single().type)
     }
 }

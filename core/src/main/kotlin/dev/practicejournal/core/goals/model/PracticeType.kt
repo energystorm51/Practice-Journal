@@ -11,8 +11,8 @@ enum class PracticeType(val code: String, val forDailyGoals: Boolean = true) {
     XIAOFANGZI("xiaofangzi"),
     BAIHUA("baihua"),
 
-    /** 度人 is for vows only, so it isn't offered for daily goals. */
-    DUREN("duren", forDailyGoals = false),
+    /** 忏悔, counted in 次, is for vows only, so it isn't offered for daily goals. */
+    CHANHUI("chanhui", forDailyGoals = false),
 
     /** Anything else, counted in 次. A vow of this type needs a name to say what it is. */
     OTHER("other"),

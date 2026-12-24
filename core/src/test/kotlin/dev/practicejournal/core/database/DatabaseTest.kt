@@ -162,18 +162,18 @@ class DatabaseTest {
     @Test fun `vows store their check-in, anchor and type as codes and read back equal`() = runTest {
         val start = LocalDate.parse("2026-12-10")
         val id = db.vowDao().insertVowWithTerms(
-            VowEntity(type = PracticeType.DUREN, name = null, startDate = start, checkIn = CheckIn.MONTH, sortOrder = 0),
+            VowEntity(type = PracticeType.CHANHUI, name = null, startDate = start, checkIn = CheckIn.MONTH, sortOrder = 0),
             VowTermsEntity(0, start, start, 100, LocalDate.parse("2027-12-09"), Anchor.END),
         )
 
         val vow = db.vowDao().vows().first().single()
-        assertEquals(listOf(PracticeType.DUREN, CheckIn.MONTH), listOf(vow.type, vow.checkIn))
+        assertEquals(listOf(PracticeType.CHANHUI, CheckIn.MONTH), listOf(vow.type, vow.checkIn))
         assertEquals(Anchor.END, db.vowDao().terms().first().single { it.vowId == id }.anchor)
         db.openHelper.readableDatabase.query(
             "SELECT practiceType, checkIn, anchor FROM vow JOIN vow_terms ON vow.id = vow_terms.vowId",
         ).use {
             it.moveToFirst()
-            assertEquals(listOf("duren", "month", "end"), listOf(it.getString(0), it.getString(1), it.getString(2)))
+            assertEquals(listOf("chanhui", "month", "end"), listOf(it.getString(0), it.getString(1), it.getString(2)))
         }
     }
 
@@ -303,6 +303,33 @@ class DatabaseTest {
                 "VALUES (1, '2027-01-05', '2027-01-05', 10, NULL, 'start', 0, 20)",
         )
         assertEquals(listOf("20"), rows("SELECT periodAmount FROM vow_terms WHERE periodsFrom = '2027-01-05'"))
+    }
+
+    @Test fun `version 7 to 8 wipes 度人 vows with their terms and counts, and keeps the rest`() {
+        migrations.createDatabase(MIGRATION_DB, 7).use {
+            it.execSQL(
+                "INSERT INTO vow (id, practiceType, name, startDate, checkIn, sortOrder, closedDate, expiryPromptedFor) VALUES " +
+                    "(1, 'baihua', '白话', '2026-12-01', 'week', 0, NULL, NULL), " +
+                    "(2, 'duren', NULL, '2026-12-01', 'month', 1, NULL, NULL)",
+            )
+            it.execSQL(
+                "INSERT INTO vow_terms (vowId, effectiveFrom, periodsFrom, total, endDate, anchor, carriedOver, periodAmount) VALUES " +
+                    "(1, '2026-12-01', '2026-12-01', 100, NULL, 'start', 0, 20), " +
+                    "(2, '2026-12-01', '2026-12-01', 12, '2027-11-30', 'start', 0, NULL)",
+            )
+            it.execSQL("INSERT INTO vow_count (vowId, date, count) VALUES (1, '2026-12-02', 7), (2, '2026-12-02', 1)")
+        }
+
+        val migrated = migrations.runMigrationsAndValidate(MIGRATION_DB, 8, true, MIGRATION_7_8)
+
+        fun rows(sql: String) = mutableListOf<String>().also { out ->
+            migrated.query(sql).use { c ->
+                while (c.moveToNext()) out += (0 until c.columnCount).joinToString(" ") { "${c.getString(it)}" }
+            }
+        }
+        assertEquals(listOf("1 baihua"), rows("SELECT id, practiceType FROM vow"))
+        assertEquals(listOf("1 100 20"), rows("SELECT vowId, total, periodAmount FROM vow_terms"))
+        assertEquals(listOf("1 2026-12-02 7"), rows("SELECT * FROM vow_count"))
     }
 
     @Test fun `the app opens a version 1 file through every migration`() = runTest {

@@ -107,3 +107,15 @@ internal val MIGRATION_6_7 = object : Migration(6, 7) {
         connection.execSQL("ALTER TABLE vow_terms ADD COLUMN periodAmount INTEGER")
     }
 }
+
+/**
+ * Version 7 → 8: the 度人 type is gone, so any vow of it is wiped with its terms and counts; an
+ * unknown type code couldn't be read. The tables stay as they are.
+ */
+internal val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("DELETE FROM vow_count WHERE vowId IN (SELECT id FROM vow WHERE practiceType = 'duren')")
+        connection.execSQL("DELETE FROM vow_terms WHERE vowId IN (SELECT id FROM vow WHERE practiceType = 'duren')")
+        connection.execSQL("DELETE FROM vow WHERE practiceType = 'duren'")
+    }
+}

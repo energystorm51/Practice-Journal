@@ -2,7 +2,7 @@ package dev.practicejournal.core.vows
 
 import dev.practicejournal.core.days.DaysRepository
 import dev.practicejournal.core.goals.GoalsRepository
-import dev.practicejournal.core.goals.model.PracticeType.DUREN
+import dev.practicejournal.core.goals.model.PracticeType.CHANHUI
 import dev.practicejournal.core.goals.model.PracticeType.NIANJING
 import dev.practicejournal.core.goals.model.PracticeType.OTHER
 import dev.practicejournal.core.testing.date
@@ -68,13 +68,13 @@ class VowsRepositoryWritesTest {
         val first = create("12-07", weeks(4), "40", name = " 四周 ")
         assertEquals(
             emptySet<VowProblem>(),
-            vows.create(DUREN, "  ", "12", date("12-01"), Deadline.EndDate(LocalDate.parse("2027-11-30")), CheckIn.MONTH),
+            vows.create(CHANHUI, "  ", "12", date("12-01"), Deadline.EndDate(LocalDate.parse("2027-11-30")), CheckIn.MONTH),
         )
         val second = db.vowDao().vows().first().maxOf { it.id }
 
         assertEquals("四周", row(first).name)
         assertNull(row(second).name)
-        assertEquals(DUREN, row(second).type)
+        assertEquals(CHANHUI, row(second).type)
         assertTrue(row(second).sortOrder > row(first).sortOrder)
         assertEquals(listOf(VowTermsEntity(first, date("12-07"), date("12-07"), 40, LocalDate.parse("2027-01-03"), Anchor.START)), termsOf(first))
         assertEquals(Anchor.END, termsOf(second).single().anchor)
@@ -252,16 +252,16 @@ class VowsRepositoryWritesTest {
 
     @Test fun `reordering moves vows within their type and keeps the other types' order`() = runTest {
         val a = create("12-01", days(31), "31", CheckIn.DAY)
-        assertEquals(emptySet<VowProblem>(), vows.create(DUREN, "", "5", date("12-01"), days(31), CheckIn.DAY))
-        val duren = db.vowDao().vows().first().maxOf { it.id }
+        assertEquals(emptySet<VowProblem>(), vows.create(CHANHUI, "", "5", date("12-01"), days(31), CheckIn.DAY))
+        val chanhui = db.vowDao().vows().first().maxOf { it.id }
         val b = create("12-01", days(31), "31", CheckIn.DAY)
         val c = create("12-01", days(31), "31", CheckIn.DAY)
 
-        assertFalse("another type's vow", vows.reorder(NIANJING, listOf(c, duren, a, b)))
+        assertFalse("another type's vow", vows.reorder(NIANJING, listOf(c, chanhui, a, b)))
         assertTrue(vows.reorder(NIANJING, listOf(c, a, b)))
-        assertEquals(listOf(c, duren, a, b), vows.list.first().active.map { it.id })
-        assertTrue(vows.reorder(DUREN, listOf(duren)))
-        assertEquals(listOf(c, duren, a, b), vows.list.first().active.map { it.id })
+        assertEquals(listOf(c, chanhui, a, b), vows.list.first().active.map { it.id })
+        assertTrue(vows.reorder(CHANHUI, listOf(chanhui)))
+        assertEquals(listOf(c, chanhui, a, b), vows.list.first().active.map { it.id })
 
         val d = create("12-01", days(31), "31", CheckIn.DAY)
         assertEquals("a new vow goes last", d, vows.list.first().active.last().id)

@@ -9,13 +9,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Adding a goal offers every daily type: 其他 is one, 度人 (for vows only) isn't. */
+/** Adding a goal offers every daily type: 其他 is one, 忏悔 (for vows only) isn't. */
 @RunWith(RobolectricTestRunner::class)
 class GoalEditSheetTest {
 
     @get:Rule val compose = createComposeRule()
 
-    @Test fun `the type picker offers 其他 but not 度人`() {
+    @Test fun `the type picker offers 其他 but not 忏悔`() {
         compose.setContent {
             AppTheme {
                 GoalEditSheet(
@@ -25,6 +25,6 @@ class GoalEditSheetTest {
             }
         }
         compose.onNodeWithText("其他").assertExists()
-        compose.onNodeWithText("度人").assertDoesNotExist()
+        compose.onNodeWithText("忏悔").assertDoesNotExist()
     }
 }

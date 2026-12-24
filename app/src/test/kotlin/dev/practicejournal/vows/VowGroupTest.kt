@@ -2,7 +2,7 @@ package dev.practicejournal.vows
 
 import dev.practicejournal.core.goals.model.PracticeType
 import dev.practicejournal.core.goals.model.PracticeType.BAIHUA
-import dev.practicejournal.core.goals.model.PracticeType.DUREN
+import dev.practicejournal.core.goals.model.PracticeType.CHANHUI
 import dev.practicejournal.core.goals.model.PracticeType.NIANJING
 import dev.practicejournal.core.goals.model.PracticeType.OTHER
 import dev.practicejournal.core.vows.model.Anchor
@@ -24,9 +24,9 @@ class VowGroupTest {
     )
 
     @Test fun `groups follow the type order and keep the vows' own order inside`() {
-        val active = listOf(vow(1, OTHER), vow(2, BAIHUA), vow(3, NIANJING), vow(4, BAIHUA), vow(5, DUREN))
+        val active = listOf(vow(1, OTHER), vow(2, BAIHUA), vow(3, NIANJING), vow(4, BAIHUA), vow(5, CHANHUI))
         assertEquals(
-            listOf(NIANJING to listOf(3L), BAIHUA to listOf(2L, 4L), DUREN to listOf(5L), OTHER to listOf(1L)),
+            listOf(NIANJING to listOf(3L), BAIHUA to listOf(2L, 4L), CHANHUI to listOf(5L), OTHER to listOf(1L)),
             vowGroups(active).map { group -> group.type to group.vows.map { it.id } },
         )
     }
