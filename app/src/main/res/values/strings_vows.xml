@@ -15,8 +15,8 @@
     <string name="vows_starts_on">%1$s 开始</string>
     <!-- A vow with no end date, on its card: 2026-12-01 起. Start date. -->
     <string name="vows_open_since">%1$s 起</string>
-    <!-- When a vow with no end date should be complete if each period gets its amount: 预计 2027-05-03 圆满. Date. -->
-    <string name="vows_estimated_completion">预计 %1$s 圆满</string>
+    <!-- When a vow with no end date should be complete if each period gets its amount: 预计 2027-05-03 完成. Date. -->
+    <string name="vows_estimated_completion">预计 %1$s 完成</string>
     <!-- A vow past its end date but not finished. -->
     <string name="vows_expired">已到期</string>
 
@@ -41,7 +41,7 @@
     <!-- The completed and closed vows, below + 许愿. -->
     <string name="vows_finished">已结束</string>
     <!-- A finished vow's chip: what was done against the total. Done, total. -->
-    <string name="vows_finished_completed">圆满 · %1$d / %2$d</string>
+    <string name="vows_finished_completed">完成 · %1$d / %2$d</string>
     <string name="vows_finished_closed">已结束 · %1$d / %2$d</string>
 
     <!-- The vow sheet's titles: making, changing and extending a vow. -->
@@ -110,8 +110,8 @@
     <string name="vows_confirm_end">截止</string>
     <string name="vows_confirm_note">每期的数量会随进度调整：落后时增加，超前时减少。</string>
     <string name="vows_confirm_no_deadline">不设期限</string>
-    <string name="vows_confirm_note_open">不设每期数量，记录到总数即圆满。</string>
-    <string name="vows_confirm_note_open_amount">每期固定数量，记录到总数即圆满。</string>
+    <string name="vows_confirm_note_open">不设每期数量，记录到总数即完成。</string>
+    <string name="vows_confirm_note_open_amount">每期固定数量，记录到总数即完成。</string>
     <string name="vows_commit">许愿</string>
 
     <!-- A vow's page. -->
@@ -124,7 +124,7 @@
     <plurals name="vows_detail_span">
         <item quantity="other">%1$s → %2$s · 剩 %3$d 天 · %4$s</item>
     </plurals>
-    <string name="vows_status_completed">圆满</string>
+    <string name="vows_status_completed">完成</string>
     <string name="vows_status_closed">已结束</string>
     <string name="vows_periods">每期</string>
     <string name="vows_periods_prev">上一页</string>

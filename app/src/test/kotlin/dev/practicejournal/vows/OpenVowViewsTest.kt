@@ -57,7 +57,7 @@ class OpenVowViewsTest {
         compose.setContent { AppTheme { androidx.compose.foundation.layout.Column { VowConfirm(form, onBack = {}, onCommit = {}) } } }
         compose.onNodeWithText("不设期限").assertExists()
         compose.onNodeWithText("每周").assertExists()
-        compose.onNodeWithText("不设每期数量，记录到总数即圆满。").assertExists()
+        compose.onNodeWithText("不设每期数量，记录到总数即完成。").assertExists()
     }
 
     @Test fun `with an amount per period the card shows the period's progress against it`() {
@@ -81,13 +81,13 @@ class OpenVowViewsTest {
         )
         compose.setContent { AppTheme { androidx.compose.foundation.layout.Column { VowConfirm(form, onBack = {}, onCommit = {}) } } }
         compose.onNodeWithText("每周 20 篇").assertExists()
-        compose.onNodeWithText("每期固定数量，记录到总数即圆满。").assertExists()
+        compose.onNodeWithText("每期固定数量，记录到总数即完成。").assertExists()
     }
 
     @Test fun `with an amount per period the card shows when it should be complete instead of its start`() {
         val withAmount = open.copy(latestPeriodAmount = 20, estimatedCompletion = LocalDate.of(2027, 5, 3))
         compose.setContent { AppTheme { VowCard(withAmount, onClick = {}, onExtend = {}, onClose = {}) } }
-        compose.onNodeWithText("预计 2027-05-03 圆满").assertExists()
+        compose.onNodeWithText("预计 2027-05-03 完成").assertExists()
         compose.onNodeWithText("起", substring = true).assertDoesNotExist()
     }
 }

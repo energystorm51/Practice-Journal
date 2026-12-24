@@ -89,10 +89,10 @@ class VowSheetBackTest {
         sheet.onPeriodAmountChange("15")
         settle()
         // 15 a day from 12-23: the fourth day takes the last 5.
-        compose.onNodeWithText("预计 2026-12-26 圆满").assertExists()
+        compose.onNodeWithText("预计 2026-12-26 完成").assertExists()
         sheet.onNext()
         settle()
         compose.onNodeWithText("每天 15 ", substring = true).assertExists()
-        compose.onNodeWithText("预计 2026-12-26 圆满").assertExists()
+        compose.onNodeWithText("预计 2026-12-26 完成").assertExists()
     }
 }
