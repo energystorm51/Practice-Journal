@@ -117,14 +117,17 @@ internal fun VowCountRow(
         onDoubleTap = onDoubleTap,
         locked = locked,
         suffix = if (row.checkIn == CheckIn.DAY) stringResource(R.string.day_of_target, row.amount, unit) else unit,
-        caption = { VowCaption(row, unit) },
+        caption = if (row.checkIn == CheckIn.DAY && !row.expired) null else ({ VowCaption(row) }),
         maxDigits = VowCountDigits,
     )
 }
 
-/** 累计 120 / 1000 篇 · 本周 7 / 10 · 已到期, in small grey type with 已到期 in warning red. */
+/**
+ * 本周 7 / 10 · 已到期, in small grey type with 已到期 in warning red. A daily row's period is the
+ * day itself, so it shows only 已到期, and has no caption at all until then.
+ */
 @Composable
-private fun VowCaption(row: VowRow, unit: String) {
+private fun VowCaption(row: VowRow) {
     val separator = stringResource(R.string.vows_row_separator)
     val period = when (row.checkIn) {
         CheckIn.DAY -> null
@@ -134,13 +137,9 @@ private fun VowCaption(row: VowRow, unit: String) {
     val expired = stringResource(R.string.vows_expired)
     val warning = AppTheme.colors.warning
     val text = buildAnnotatedString {
-        append(stringResource(R.string.vows_row_total, row.done, row.total, unit))
-        period?.let {
-            append(separator)
-            append(it)
-        }
+        period?.let { append(it) }
         if (row.expired) {
-            append(separator)
+            if (period != null) append(separator)
             withStyle(SpanStyle(color = warning)) { append(expired) }
         }
     }

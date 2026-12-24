@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.practicejournal.core.goals.model.PracticeType
 import dev.practicejournal.core.vows.model.CheckIn
@@ -88,5 +89,28 @@ class VowCountRowTest {
         compose.onNodeWithTag(CHECKBOX_TAG).performClick()
         compose.onNodeWithTag(COUNT_TEXT_TAG).assertTextEquals("0")
         compose.onNodeWithTag(CHECKBOX_TAG).assertIsOn()
+    }
+
+    @Test fun `a weekly row's caption shows the week, not the running total`() {
+        row = weekly(today = 3)
+        show()
+        compose.onNodeWithText("本周 7 / 10").assertExists()
+        compose.onNodeWithText("累计", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun `an expired weekly row adds 已到期`() {
+        row = weekly(today = 3).copy(expired = true)
+        show()
+        compose.onNodeWithText("本周 7 / 10 · 已到期").assertExists()
+    }
+
+    @Test fun `a daily row has no caption until it's expired`() {
+        row = weekly(today = 3).copy(checkIn = CheckIn.DAY)
+        show()
+        compose.onNodeWithText("累计", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("已到期").assertDoesNotExist()
+
+        row = row.copy(expired = true)
+        compose.onNodeWithText("已到期").assertExists()
     }
 }
