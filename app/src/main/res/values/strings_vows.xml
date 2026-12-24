@@ -113,6 +113,8 @@
     <string name="vows_confirm_end">截止</string>
     <string name="vows_confirm_note">每期的数量会随进度调整：落后时增加，超前时减少。</string>
     <string name="vows_confirm_no_deadline">不设期限</string>
+    <!-- The confirm page's 检查周期 for a vow with no end date and no check-in period. -->
+    <string name="vows_confirm_no_check_in">不设</string>
     <string name="vows_confirm_note_open">不设每期数量，记录到总数即完成。</string>
     <string name="vows_confirm_note_open_amount">每期固定数量，记录到总数即完成。</string>
     <string name="vows_commit">许愿</string>
@@ -123,6 +125,8 @@
     <string name="vows_detail_of_total">/ %1$d %2$s</string>
     <!-- 2026-12-01 → 2027-03-31 · 剩 98 天 · 每天. Start, end, days left, check-in. -->
     <!-- A vow with no end date on its page: 2026-12-01 起 · 不设期限 · 每周. Start date, check-in. -->
+    <!-- A vow with no end date and no check-in period: 2026-12-01 起 · 不设期限. Start. -->
+    <string name="vows_detail_span_open_plain">%1$s 起 · 不设期限</string>
     <string name="vows_detail_span_open">%1$s 起 · 不设期限 · %2$s</string>
     <plurals name="vows_detail_span">
         <item quantity="other">%1$s → %2$s · 剩 %3$d 天 · %4$s</item>

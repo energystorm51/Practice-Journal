@@ -77,6 +77,8 @@ fun VowDetailScreen(
             )
         }
         item { SummaryCard(vow) }
+        // A vow with no check-in period has no periods, so no 每期 card.
+        val checkIn = vow.checkIn ?: return@LazyColumn
         item {
             Text(
                 stringResource(R.string.vows_periods),
@@ -88,7 +90,7 @@ fun VowDetailScreen(
         val pages = state.periods
         val footer = pages.count > 1
         itemsIndexed(pages.shown, key = { _, period -> period.start }) { i, period ->
-            VowPeriodRow(period, vow.checkIn, first = i == 0, last = !footer && i == pages.shown.lastIndex)
+            VowPeriodRow(period, checkIn, first = i == 0, last = !footer && i == pages.shown.lastIndex)
         }
         if (footer) {
             item {
@@ -174,7 +176,7 @@ private fun TopBar(onBack: () -> Unit, onEdit: (() -> Unit)?) {
 
 /** Done so far against the total, then the dates, or how it finished. */
 @Composable
-private fun SummaryCard(vow: VowSummary) {
+internal fun SummaryCard(vow: VowSummary) {
     val spacing = AppTheme.spacing
     Surface(
         shape = AppTheme.shapes.card,
@@ -207,9 +209,12 @@ private fun SummaryCard(vow: VowSummary) {
                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
                     val end = vow.endDate
                     val daysLeft = vow.daysLeft
+                    val checkIn = vow.checkIn
                     Text(
-                        if (end == null || daysLeft == null) {
-                            stringResource(R.string.vows_detail_span_open, dateNumeric(vow.startDate), stringResource(vow.checkIn.everyRes))
+                        if (checkIn == null) {
+                            stringResource(R.string.vows_detail_span_open_plain, dateNumeric(vow.startDate))
+                        } else if (end == null || daysLeft == null) {
+                            stringResource(R.string.vows_detail_span_open, dateNumeric(vow.startDate), stringResource(checkIn.everyRes))
                         } else {
                             pluralStringResource(
                                 R.plurals.vows_detail_span,
@@ -217,7 +222,7 @@ private fun SummaryCard(vow: VowSummary) {
                                 dateNumeric(vow.startDate),
                                 dateNumeric(end),
                                 daysLeft,
-                                stringResource(vow.checkIn.everyRes),
+                                stringResource(checkIn.everyRes),
                             )
                         },
                         style = AppTheme.type.label,

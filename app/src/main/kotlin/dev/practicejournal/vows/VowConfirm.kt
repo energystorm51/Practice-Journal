@@ -34,7 +34,8 @@ internal fun VowConfirm(form: VowForm, onBack: () -> Unit, onCommit: () -> Unit)
     if (form.hasDeadline && estimate == null) return
     val spacing = AppTheme.spacing
     val unit = stringResource(form.type.unitRes)
-    val every = stringResource(form.checkIn.everyRes)
+    // A vow with no end date may have no check-in period: 不设.
+    val every = form.checkIn?.let { stringResource(it.everyRes) } ?: stringResource(R.string.vows_confirm_no_check_in)
     val total = form.totalText.trim().toIntOrNull() ?: 0
 
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -55,7 +56,7 @@ internal fun VowConfirm(form: VowForm, onBack: () -> Unit, onCommit: () -> Unit)
                 color = AppTheme.colors.textPrimary,
             )
             // A vow with no end date shows its fixed amount per period in the same place, if it sets one.
-            val openAmount = form.periodAmount.takeIf { estimate == null }
+            val openAmount = form.periodAmount.takeIf { estimate == null && form.checkIn != null }
             if (openAmount != null) {
                 Text(
                     stringResource(R.string.vows_confirm_planned, every, openAmount, unit),
@@ -107,7 +108,7 @@ internal fun VowConfirm(form: VowForm, onBack: () -> Unit, onCommit: () -> Unit)
 
     val note = when {
         estimate != null -> R.string.vows_confirm_note
-        form.periodAmount != null -> R.string.vows_confirm_note_open_amount
+        openAmountNote(form) -> R.string.vows_confirm_note_open_amount
         else -> R.string.vows_confirm_note_open
     }
     Caption(stringResource(note))
@@ -116,6 +117,9 @@ internal fun VowConfirm(form: VowForm, onBack: () -> Unit, onCommit: () -> Unit)
         Text(stringResource(R.string.vows_commit))
     }
 }
+
+/** Whether a vow with no end date asks for a fixed amount each period. */
+private fun openAmountNote(form: VowForm): Boolean = form.periodAmount != null && form.checkIn != null
 
 @Composable
 private fun ConfirmCard(content: @Composable () -> Unit) {

@@ -37,10 +37,12 @@ internal fun openAmount(vow: VowFacts, counts: Map<LocalDate, Int>, period: Peri
  * When a vow with no end date that asks for an amount each period should be complete if, from
  * [today] (or its start, if later), every period records just what it asks: the current period
  * keeps what it already has if that's more. It's the last day of the period in which 累计 reaches
- * the total. Null with an end date, once the total is reached, or while a period asks for nothing.
+ * the total. Null with an end date or no check-in period, once the total is reached, or while a
+ * period asks for nothing.
  */
 internal fun estimatedCompletion(vow: VowFacts, counts: Map<LocalDate, Int>, today: LocalDate): LocalDate? {
     if (!vow.openEnded) return null
+    val checkIn = vow.checkIn ?: return null
     val from = maxOf(today, vow.startDate)
     // What must be recorded from a period on: like completion, a raise still to come counts too.
     fun inForce(date: LocalDate) = vow.terms.indexOfLast { it.effectiveFrom <= date }.coerceAtLeast(0)
@@ -48,7 +50,7 @@ internal fun estimatedCompletion(vow: VowFacts, counts: Map<LocalDate, Int>, tod
     val recordedSoFar = counts.values.sumOf { it.toLong() }
     if (recordedSoFar >= toRecord(inForce(from))) return null
 
-    var period = openPeriodOn(vow.checkIn, vow.startDate, from)
+    var period = openPeriodOn(checkIn, vow.startDate, from)
     var recorded = counts.entries.sumOf { (day, count) -> if (day < period.start) count.toLong() else 0L }
     while (true) {
         val index = inForce(period.start)
@@ -62,9 +64,9 @@ internal fun estimatedCompletion(vow: VowFacts, counts: Map<LocalDate, Int>, tod
         if (index == vow.terms.lastIndex) {
             // From here on every period asks the same amount until the last, which asks the rest.
             val periodsLeft = (target - recorded + amount - 1) / amount
-            return openPeriodEnd(vow.checkIn, vow.startDate, openPeriodIndex(vow.checkIn, vow.startDate, period) + periodsLeft)
+            return openPeriodEnd(checkIn, vow.startDate, openPeriodIndex(checkIn, vow.startDate, period) + periodsLeft)
         }
-        period = openPeriodOn(vow.checkIn, vow.startDate, period.end.plusDays(1))
+        period = openPeriodOn(checkIn, vow.startDate, period.end.plusDays(1))
     }
 }
 

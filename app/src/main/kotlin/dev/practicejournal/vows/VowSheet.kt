@@ -212,7 +212,8 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
     if (form.hasDeadline) DeadlineSection(form, problems, sheet)
 
     if (!extending) {
-        Section(stringResource(R.string.vows_field_check_in)) {
+        // Required with a deadline; a vow with no end date may have none.
+        Section(stringResource(R.string.vows_field_check_in), required = form.hasDeadline) {
             Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.s)) {
                 CheckIn.entries.forEach { checkIn ->
                     FilterChip(
@@ -226,11 +227,12 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
             }
             // Only a new vow's average is its plan; a changed one's depends on what's been done.
             val estimate = form.shownEstimate
-            if (creating && estimate != null) {
+            val checkIn = form.checkIn
+            if (creating && estimate != null && checkIn != null) {
                 Caption(
                     stringResource(
                         R.string.vows_average,
-                        stringResource(form.checkIn.everyRes),
+                        stringResource(checkIn.everyRes),
                         formatHundredths(estimate.averageHundredths),
                         stringResource(form.type.unitRes),
                     ),
@@ -238,7 +240,8 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
             }
         }
         // Optional, and only for a vow with no end date: a fixed amount each check-in period chosen above.
-        if (!form.hasDeadline) PeriodAmountField(form, problems, sheet)
+        val checkIn = form.checkIn
+        if (!form.hasDeadline && checkIn != null) PeriodAmountField(form, checkIn, problems, sheet)
     }
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -321,14 +324,14 @@ private fun DeadlineSection(form: VowForm, problems: Set<VowProblem>, sheet: Vow
 
 /** 每期数量: optional for a vow with no end date, a fixed amount each check-in period, with when it comes to the total. */
 @Composable
-private fun PeriodAmountField(form: VowForm, problems: Set<VowProblem>, sheet: VowSheetState) {
+private fun PeriodAmountField(form: VowForm, checkIn: CheckIn, problems: Set<VowProblem>, sheet: VowSheetState) {
     val wrong = VowProblem.PERIOD_AMOUNT_INVALID in problems
     OutlinedTextField(
         value = form.periodAmountText,
         onValueChange = sheet::onPeriodAmountChange,
         enabled = !form.saving,
         label = { Text(stringResource(R.string.vows_field_period_amount)) },
-        placeholder = { Text(stringResource(R.string.vows_field_period_amount_hint, stringResource(form.checkIn.everyRes))) },
+        placeholder = { Text(stringResource(R.string.vows_field_period_amount_hint, stringResource(checkIn.everyRes))) },
         suffix = { Text(stringResource(form.type.unitRes)) },
         singleLine = true,
         isError = wrong,

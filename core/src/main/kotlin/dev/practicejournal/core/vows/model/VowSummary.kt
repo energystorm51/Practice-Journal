@@ -13,7 +13,7 @@ data class VowSummary(
     val startDate: LocalDate,
     val endDate: LocalDate?, // the current plan's last day; null for a vow with no end date
     val daysLeft: Int?, // from today to the end date, never below 0; null with no end date
-    val checkIn: CheckIn,
+    val checkIn: CheckIn?, // null only for a vow with no end date and no check-in period: no periods at all
     val status: VowStatus,
     val current: CurrentPeriod?, // the period holding today; null before the start and once finished
     // The latest terms, which a change waiting for the next period has already replaced: the edit sheet shows these.

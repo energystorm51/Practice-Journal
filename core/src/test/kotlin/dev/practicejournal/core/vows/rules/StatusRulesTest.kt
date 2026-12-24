@@ -93,7 +93,7 @@ class StatusRulesTest {
     }
 
     @Test fun `status from a completion day and plan end already worked out`() {
-        val end = plan(vow.checkIn, vow.terms).end
+        val end = plan(vow.requiredCheckIn, vow.terms).end
         listOf("2027-01-03", "2027-01-12", "2027-01-13", "2027-02-01").forEach { date ->
             assertEquals(date, statusOn(date, done), status(vow, completionDay(vow, done), end, d(date)))
         }

@@ -162,7 +162,7 @@ class VowSheetStateTest {
         advanceUntilIdle()
         val form = sheet.form.value!!
         assertTrue(form.canGoNext)
-        assertEquals(vows.estimate(form.checkIn, form.countFrom, form.deadline!!, "50"), form.estimate)
+        assertEquals(vows.estimate(form.checkIn!!, form.countFrom, form.deadline!!, "50"), form.estimate)
     }
 
     @Test fun `a new vow is made with its 已完成`() = withSheet { sheet ->
@@ -251,6 +251,7 @@ class VowSheetStateTest {
         sheet.onTotalChange("100")
         sheet.onCarriedChange("10")
         sheet.onHasDeadlineChange(false)
+        sheet.onCheckInChange(CheckIn.DAY)
         sheet.onPeriodAmountChange("91")
         advanceUntilIdle()
         assertEquals(setOf(VowProblem.PERIOD_AMOUNT_INVALID), sheet.form.value!!.shownProblems)
@@ -310,6 +311,34 @@ class VowSheetStateTest {
         sheet.onDismiss()
         sheet.openEdit(savedVow())
         assertTrue(sheet.form.first { it?.mode == VowSheetMode.EDIT }!!.hasDeadline)
+    }
+
+    @Test fun `with no deadline the check-in period is optional, and a deadline needs one`() = withSheet { sheet ->
+        sheet.openCreate()
+        assertNull("none chosen at first", sheet.opened().checkIn)
+        sheet.onCheckInChange(CheckIn.WEEK)
+        sheet.onPeriodAmountChange("15")
+        assertEquals(CheckIn.WEEK, sheet.form.value!!.checkIn)
+        sheet.onCheckInChange(CheckIn.WEEK)
+        assertNull("tapping the chosen one clears it", sheet.form.value!!.checkIn)
+        assertEquals("and the amount per period with it", "", sheet.form.value!!.periodAmountText)
+
+        sheet.onHasDeadlineChange(true)
+        assertEquals("a deadline starts at 每天", CheckIn.DAY, sheet.form.value!!.checkIn)
+        sheet.onCheckInChange(CheckIn.DAY)
+        assertEquals("and can't be cleared", CheckIn.DAY, sheet.form.value!!.checkIn)
+    }
+
+    @Test fun `a vow with no end date can be made with no check-in period`() = withSheet { sheet ->
+        sheet.openCreate()
+        sheet.opened()
+        sheet.onTotalChange("100")
+        advanceUntilIdle()
+        assertTrue(sheet.form.value!!.canGoNext)
+        sheet.onNext()
+        sheet.onSave()
+        advanceUntilIdle()
+        assertNull(vows.list.first().active.single().checkIn)
     }
 
     @Test fun `editing starts from the latest total and end date`() = withSheet { sheet ->

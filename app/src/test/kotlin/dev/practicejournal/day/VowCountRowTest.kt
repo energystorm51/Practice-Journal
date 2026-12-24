@@ -127,4 +127,12 @@ class VowCountRowTest {
         show()
         compose.onNodeWithContentDescription("许愿").assertExists()
     }
+
+    @Test fun `a vow with no check-in period is just a count, with no checkbox or caption`() {
+        row = weekly(today = 3).copy(checkIn = null, amount = null, met = false, periodProgress = 0)
+        show()
+        compose.onNodeWithTag(CHECKBOX_TAG).assertDoesNotExist()
+        compose.onNodeWithText("本周", substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("许愿").assertExists()
+    }
 }

@@ -140,4 +140,12 @@ class EditRulesTest {
             newTerms(open, mapOf(d("2027-01-12") to 90), d("2027-01-13"), 100, null, Anchor.START, carriedOver = 0, periodAmount = 10),
         )
     }
+
+    @Test fun `a change to a vow with no check-in period applies from today`() {
+        val plain = vow.copy(checkIn = null, terms = listOf(VowTerms(d("2027-01-04"), d("2027-01-04"), 100, null, Anchor.START)))
+        assertEquals(
+            VowTerms(d("2027-01-13"), d("2027-01-13"), 120, null, Anchor.START, carriedOver = 5),
+            newTerms(plain, emptyMap(), d("2027-01-13"), 120, null, Anchor.START, carriedOver = 5),
+        )
+    }
 }

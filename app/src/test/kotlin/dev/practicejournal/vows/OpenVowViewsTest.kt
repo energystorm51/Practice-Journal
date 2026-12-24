@@ -90,4 +90,29 @@ class OpenVowViewsTest {
         compose.onNodeWithText("预计 2027-05-03 完成").assertExists()
         compose.onNodeWithText("起", substring = true).assertDoesNotExist()
     }
+
+    private val plain = open.copy(checkIn = null, current = null)
+
+    @Test fun `with no check-in period the card shows its start and nothing at the bottom right`() {
+        compose.setContent { AppTheme { VowCard(plain, onClick = {}, onExtend = {}, onClose = {}) } }
+        compose.onNodeWithText("2026-12-01 起").assertExists()
+        compose.onNodeWithText("本周", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun `with no check-in period the detail's summary says so`() {
+        compose.setContent { AppTheme { SummaryCard(plain) } }
+        compose.onNodeWithText("2026-12-01 起 · 不设期限").assertExists()
+    }
+
+    @Test fun `with no check-in period the confirm page says 不设`() {
+        val form = VowForm(
+            mode = VowSheetMode.CREATE, vowId = null, today = start, type = PracticeType.BAIHUA, name = "",
+            totalText = "100", start = start, deadlineChoice = DeadlineChoice.DURATION, durationText = "",
+            durationUnit = DurationUnit.MONTH, endDate = start, checkIn = null, countFrom = start,
+            hasDeadline = false, step = VowSheetStep.CONFIRM,
+        )
+        compose.setContent { AppTheme { androidx.compose.foundation.layout.Column { VowConfirm(form, onBack = {}, onCommit = {}) } } }
+        compose.onNodeWithText("不设").assertExists()
+        compose.onNodeWithText("不设期限").assertExists()
+    }
 }

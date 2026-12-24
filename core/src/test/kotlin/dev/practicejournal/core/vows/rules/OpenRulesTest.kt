@@ -94,4 +94,7 @@ class OpenRulesTest {
         val dated = vow(15).copy(terms = listOf(VowTerms(d("2027-01-06"), d("2027-01-06"), 50, d("2027-03-01"), Anchor.START)))
         assertNull(estimate("2027-01-07", vow = dated))
     }
+
+    @Test fun `no estimate without a check-in period`() =
+        assertNull(estimate("2027-01-07", vow = vow(15).copy(checkIn = null)))
 }

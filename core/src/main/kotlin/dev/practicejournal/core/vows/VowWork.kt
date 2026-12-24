@@ -37,7 +37,7 @@ import java.time.temporal.ChronoUnit
 internal class VowWork(val vow: VowFacts, val counts: Map<LocalDate, Int>) {
 
     /** The planned periods; a vow with no end date has none, so ask [openEnded] first. */
-    val plan by lazy { plan(vow.checkIn, vow.terms) }
+    val plan by lazy { plan(vow.requiredCheckIn, vow.terms) }
     val completion by lazy { completionDay(vow, counts) }
 
     val openEnded: Boolean get() = vow.openEnded
@@ -72,18 +72,19 @@ internal class VowWork(val vow: VowFacts, val counts: Map<LocalDate, Int>) {
 
     /**
      * The period holding [date] and what it asks for; [date] must be on or after the start. A vow
-     * with no end date asks for its fixed amount per period, or nothing when none is set.
+     * with no end date asks for its fixed amount per period, or nothing when none is set, and one
+     * with no check-in period has no period at all (null).
      */
-    fun periodOn(date: LocalDate): Pair<Period, Int?> =
+    fun periodOn(date: LocalDate): Pair<Period, Int?>? =
         if (openEnded) {
-            openPeriodOn(vow.checkIn, vow.startDate, date).let { it to openAmount(vow, counts, it) }
+            vow.checkIn?.let { checkIn -> openPeriodOn(checkIn, vow.startDate, date).let { it to openAmount(vow, counts, it) } }
         } else {
             amountOn(date).let { it.period to it.amount }
         }
 
     /** Whether a vow with no end date met its period's amount by [date]; null when it asks for none. */
     fun openMetOn(date: LocalDate): Boolean? {
-        val (period, amount) = periodOn(date)
+        val (period, amount) = periodOn(date) ?: return null
         return amount?.let { isMet(it, periodProgress(period, counts, date)) }
     }
 
@@ -132,10 +133,13 @@ internal class VowWork(val vow: VowFacts, val counts: Map<LocalDate, Int>) {
 
     fun detail(today: LocalDate): VowDetail {
         val lastDay = lastDay(status(today))
-        val periods = if (openEnded) {
+        val checkIn = vow.checkIn
+        val periods = if (openEnded && checkIn == null) {
+            emptyList() // no check-in period, so no periods
+        } else if (openEnded && checkIn != null) {
             // Only the periods so far: with no end date nothing is planned ahead.
             val through = lastDay ?: today
-            openPeriodsThrough(vow.checkIn, vow.startDate, through).map { period ->
+            openPeriodsThrough(checkIn, vow.startDate, through).map { period ->
                 val state = if (lastDay == null && period.end >= today) PeriodState.CURRENT else PeriodState.PAST
                 view(PeriodView(period, openAmount(vow, counts, period)), minOf(period.end, through), state)
             }
@@ -159,8 +163,10 @@ internal class VowWork(val vow: VowFacts, val counts: Map<LocalDate, Int>) {
 
     /** The vow on [date], which it must be active on. */
     fun row(date: LocalDate): VowRow {
-        val (period, amount) = periodOn(date)
-        val progress = periodProgress(period, counts, date)
+        val periodAmount = periodOn(date)
+        val amount = periodAmount?.second
+        // With no check-in period there's no period to count in.
+        val progress = periodAmount?.let { periodProgress(it.first, counts, date) } ?: 0
         return VowRow(
             id = vow.id,
             type = vow.type,
@@ -222,7 +228,7 @@ private fun termsOn(terms: List<VowTerms>, date: LocalDate): VowTerms =
 internal fun String.cleanName(): String? = trim().ifEmpty { null }
 
 internal fun VowEntity.toFacts(terms: List<VowTerms>) =
-    VowFacts(id, type, name, startDate, requireNotNull(checkIn), sortOrder, closedDate, expiryPromptedFor, terms)
+    VowFacts(id, type, name, startDate, checkIn, sortOrder, closedDate, expiryPromptedFor, terms)
 
 internal fun VowTermsEntity.toTerms() = VowTerms(effectiveFrom, periodsFrom, total, endDate, anchor, carriedOver, periodAmount)
 

@@ -87,7 +87,9 @@ internal fun VowCard(
                     if (vow.status == VowStatus.EXPIRED) {
                         ExpiredActions(onExtend, onClose)
                     } else vow.current?.let { current ->
-                        val period = stringResource(vow.checkIn.periodRes)
+                        // A vow with no check-in period has no current period, so nothing shows here.
+                        val checkIn = vow.checkIn ?: return@let
+                        val period = stringResource(checkIn.periodRes)
                         val amount = current.amount
                         Text(
                             when (amount) {

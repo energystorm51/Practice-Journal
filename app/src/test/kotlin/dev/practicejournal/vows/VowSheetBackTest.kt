@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.ComponentDialog
 import dev.practicejournal.core.goals.model.PracticeType
+import dev.practicejournal.core.vows.model.CheckIn
 import dev.practicejournal.testing.TestRepositories
 import dev.practicejournal.theme.AppTheme
 import java.time.LocalDate
@@ -89,6 +90,7 @@ class VowSheetBackTest {
         settle()
         sheet.onTotalChange("50")
         sheet.onHasDeadlineChange(false)
+        sheet.onCheckInChange(CheckIn.DAY)
         sheet.onPeriodAmountChange("15")
         settle()
         // 15 a day from 12-23: the fourth day takes the last 5.
@@ -115,7 +117,9 @@ class VowSheetBackTest {
         listOf("检查周期", "名称", "已完成", "每期数量", "时长", "截止日期").forEach {
             compose.onNodeWithContentDescription("$it（必填）", useUnmergedTree = true).assertDoesNotExist()
         }
-        // 每期数量 sits under 检查周期.
+        // 每期数量 sits under 检查周期, once a check-in period is chosen.
+        sheet.onCheckInChange(CheckIn.WEEK)
+        settle()
         val checkInTop = compose.onNodeWithText("检查周期", useUnmergedTree = true).getUnclippedBoundsInRoot().top
         val amountTop = compose.onNodeWithText("每期数量", useUnmergedTree = true).getUnclippedBoundsInRoot().top
         assertTrue(amountTop > checkInTop)
@@ -125,6 +129,7 @@ class VowSheetBackTest {
         settle()
         compose.onNodeWithContentDescription("名称（必填）", useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription("时长（必填）", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("检查周期（必填）", useUnmergedTree = true).assertExists()
         sheet.onDeadlineChoice(DeadlineChoice.END_DATE)
         settle()
         compose.onNodeWithContentDescription("截止日期（必填）", useUnmergedTree = true).assertExists()

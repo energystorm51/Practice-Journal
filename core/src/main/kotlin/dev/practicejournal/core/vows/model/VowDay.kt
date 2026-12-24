@@ -15,7 +15,7 @@ data class VowRow(
     val id: Long,
     val type: PracticeType,
     val name: String?,
-    val checkIn: CheckIn,
+    val checkIn: CheckIn?, // null for a vow with no check-in period
     val count: Int, // recorded that day
     val amount: Int?, // what the period holding that day asks for; null for a vow with no end date and no amount set
     val periodProgress: Int, // recorded in that period through that day

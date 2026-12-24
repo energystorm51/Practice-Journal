@@ -49,7 +49,8 @@ data class VowForm(
     val durationText: String,
     val durationUnit: DurationUnit,
     val endDate: LocalDate,
-    val checkIn: CheckIn,
+    /** Optional only with no deadline: a vow with no end date may have no check-in period. */
+    val checkIn: CheckIn?,
     /** The day a duration counts from: the start, or for an extension the day after the old end. */
     val countFrom: LocalDate,
     val problems: Set<VowProblem> = emptySet(),
@@ -85,14 +86,17 @@ data class VowForm(
 
     /** What the estimate needs; null with no end date, which has no amounts to estimate. */
     val estimateInput: EstimateInput?
-        get() = deadline?.let { EstimateInput(checkIn, countFrom, it, totalText, carriedText) }
+        get() {
+            val checkIn = checkIn ?: return null
+            return deadline?.let { EstimateInput(checkIn, countFrom, it, totalText, carriedText) }
+        }
 
     /** What the estimated completion needs: only a vow with no end date that sets an amount per period. */
     val completionInput: CompletionInput?
-        get() = if (hasDeadline || mode == VowSheetMode.EXTEND || periodAmountText.isBlank()) {
-            null
-        } else {
-            CompletionInput(vowId, checkIn, start, totalText, carriedText, periodAmountText)
+        get() {
+            val checkIn = checkIn ?: return null
+            if (hasDeadline || mode == VowSheetMode.EXTEND || periodAmountText.isBlank()) return null
+            return CompletionInput(vowId, checkIn, start, totalText, carriedText, periodAmountText)
         }
 
     /** The estimated completion, while what's typed is valid; it may trail the typing by a moment. */

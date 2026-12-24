@@ -70,7 +70,7 @@ class VowSheetState(
         VowForm(
             mode = VowSheetMode.CREATE, vowId = null, today = today, type = PracticeType.NIANJING, name = "",
             totalText = "", start = today, deadlineChoice = DeadlineChoice.DURATION, durationText = "",
-            durationUnit = DurationUnit.MONTH, endDate = today.plusMonths(1), checkIn = CheckIn.DAY, countFrom = today,
+            durationUnit = DurationUnit.MONTH, endDate = today.plusMonths(1), checkIn = null, countFrom = today,
             opening = opening, hasDeadline = false,
         )
     }
@@ -123,7 +123,14 @@ class VowSheetState(
     fun onTotalChange(text: String) = change { it.copy(totalText = text) }
 
     /** 设定期限: only while making a vow; whether it has an end date can't change afterwards. */
-    fun onHasDeadlineChange(on: Boolean) = change { if (it.mode == VowSheetMode.CREATE) it.copy(hasDeadline = on) else it }
+    fun onHasDeadlineChange(on: Boolean) = change {
+        when {
+            it.mode != VowSheetMode.CREATE -> it
+            // A deadline needs a check-in period, so it starts at 每天 if none is chosen.
+            on -> it.copy(hasDeadline = true, checkIn = it.checkIn ?: CheckIn.DAY)
+            else -> it.copy(hasDeadline = false)
+        }
+    }
     fun onCarriedChange(text: String) = change { it.copy(carriedText = text) }
     fun onPeriodAmountChange(text: String) = change { it.copy(periodAmountText = text) }
     fun onStartChange(date: LocalDate) = change { it.copy(start = date, countFrom = date) }
@@ -131,7 +138,13 @@ class VowSheetState(
     fun onDurationChange(text: String) = change { it.copy(durationText = text) }
     fun onDurationUnitChange(unit: DurationUnit) = change { it.copy(durationUnit = unit) }
     fun onEndDateChange(date: LocalDate) = change { it.copy(endDate = date) }
-    fun onCheckInChange(checkIn: CheckIn) = change { it.copy(checkIn = checkIn) }
+    /**
+     * With no deadline the check-in period is optional: tapping the chosen one clears it, and the
+     * amount per period, which needs a period, goes with it.
+     */
+    fun onCheckInChange(checkIn: CheckIn) = change {
+        if (!it.hasDeadline && it.checkIn == checkIn) it.copy(checkIn = null, periodAmountText = "") else it.copy(checkIn = checkIn)
+    }
 
     fun onNext() = current.update { if (it?.canGoNext == true) it.copy(step = VowSheetStep.CONFIRM) else it }
 

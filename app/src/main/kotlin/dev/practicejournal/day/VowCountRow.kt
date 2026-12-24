@@ -62,7 +62,8 @@ internal fun VowCountRow(
         onDoubleTap = onDoubleTap,
         locked = locked,
         suffix = row.amount?.takeIf { row.checkIn == CheckIn.DAY }?.let { stringResource(R.string.day_of_target, it, unit) } ?: unit,
-        caption = if (row.checkIn == CheckIn.DAY && !row.expired) null else ({ VowCaption(row) }),
+        // A daily row's period is the day itself, and a vow with no check-in period has none.
+        caption = if ((row.checkIn == null || row.checkIn == CheckIn.DAY) && !row.expired) null else ({ VowCaption(row) }),
         maxDigits = VowCountDigits,
         checkbox = !row.recordsOnly,
         nameMarker = { VowMarker() },
@@ -77,7 +78,7 @@ internal fun VowCountRow(
 private fun VowCaption(row: VowRow) {
     val separator = stringResource(R.string.vows_row_separator)
     val period = when (row.checkIn) {
-        CheckIn.DAY -> null
+        null, CheckIn.DAY -> null
         CheckIn.WEEK -> R.string.vows_period_week
         CheckIn.MONTH -> R.string.vows_period_month
     }?.let { period ->

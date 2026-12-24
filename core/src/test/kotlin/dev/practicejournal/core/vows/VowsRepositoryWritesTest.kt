@@ -27,6 +27,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -477,6 +478,38 @@ class VowsRepositoryWritesTest {
             date("12-20"),
             vows.estimatedCompletion(id, CheckIn.WEEK, date("12-07"), "50", "", "25"),
         )
+    }
+
+    @Test fun `a vow with no end date and no check-in period just records until its total`() = runTest {
+        assertEquals(emptySet<VowProblem>(), vows.create(NIANJING, "", "50", date("12-07"), null, null, "10", "15"))
+        val id = db.vowDao().vows().first().single().id
+        assertNull(row(id).checkIn)
+        assertEquals("no period, so no amount per period", listOf<Int?>(null), termsOf(id).map { it.periodAmount })
+        count(id, "12-08", 4)
+
+        val summary = summary(id)
+        assertEquals(listOf<Any?>(null, null, null, 14), listOf(summary.checkIn, summary.current, summary.estimatedCompletion, summary.done))
+        val dayRow = vows.day(date("12-10")).first().rows.single()
+        assertEquals(listOf<Any?>(null, null, true, false), listOf(dayRow.checkIn, dayRow.amount, dayRow.recordsOnly, dayRow.met))
+        assertEquals(emptyList<Any>(), vows.detail(id).first()!!.periods)
+        assertNull(vows.estimatedCompletion(null, null, date("12-07"), "50", "", "15"))
+
+        vows.tick(date("12-10"), id)
+        assertNull("nothing to tick to", countOn(id, "12-10"))
+        assertEquals(emptyList<Any>(), vows.toPrompt.first())
+
+        vows.edit(id, "", "60", "10", null, "15")
+        assertEquals(listOf<Any?>(date("12-07") to 50, date("12-10") to 60), termsOf(id).map { it.effectiveFrom to it.total })
+        assertEquals(listOf<Int?>(null, null), termsOf(id).map { it.periodAmount })
+
+        count(id, "12-09", 46) // 10 + 4 + 46 = 60 by yesterday
+        assertEquals(VowStatus.COMPLETED, vows.list.first().finished.single().status)
+    }
+
+    @Test fun `a vow with an end date needs a check-in period`() = runTest {
+        assertThrows(IllegalArgumentException::class.java) {
+            kotlinx.coroutines.runBlocking { vows.create(NIANJING, "", "50", date("12-07"), weeks(4), null) }
+        }
     }
 
     @Test fun `a vow can start with 已完成 carried over, counted in what's done`() = runTest {

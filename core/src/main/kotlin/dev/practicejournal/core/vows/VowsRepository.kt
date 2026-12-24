@@ -169,7 +169,7 @@ class VowsRepository internal constructor(
      */
     suspend fun estimatedCompletion(
         id: Long?,
-        checkIn: CheckIn,
+        checkIn: CheckIn?,
         start: LocalDate,
         totalText: String,
         carriedText: String,
@@ -182,6 +182,7 @@ class VowsRepository internal constructor(
         val today = today.first()
         val work = id?.let { workNow(it) ?: return null }
         if (work != null && !work.openEnded) return null
+        if (work == null && checkIn == null) return null
         return withContext(workContext) {
             if (work == null) {
                 val terms = VowTerms(start, start, total, null, Anchor.START, carried, amount)
@@ -207,10 +208,11 @@ class VowsRepository internal constructor(
         totalText: String,
         start: LocalDate,
         deadline: Deadline?,
-        checkIn: CheckIn,
+        checkIn: CheckIn?,
         carriedText: String = "",
         periodAmountText: String = "",
     ): Set<VowProblem> {
+        require(deadline == null || checkIn != null) { "a vow with an end date needs a check-in period" }
         val problems = vowProblems(type, name, totalText, carriedText, start, deadline, periodAmountText)
         if (problems.isNotEmpty()) return problems
         vowDao.insertVowWithTerms(
@@ -219,7 +221,8 @@ class VowsRepository internal constructor(
                 0, start, start, parseTotal(totalText)!!, deadline?.let { endDateOf(start, it) },
                 deadline?.let(::anchorOf) ?: Anchor.START,
                 parseCarried(carriedText)!!,
-                if (deadline == null) parsePeriodAmount(periodAmountText) else null,
+                // Only a vow with no end date that has a check-in period can ask for an amount each period.
+                if (deadline == null && checkIn != null) parsePeriodAmount(periodAmountText) else null,
             ),
         )
         return problems
@@ -251,7 +254,7 @@ class VowsRepository internal constructor(
         val latest = worked.vow.terms.last()
         val end = kept?.let { endDateOf(worked.vow.startDate, it) } ?: latest.endDate
         val anchor = kept?.let(::anchorOf) ?: latest.anchor
-        val amount = if (worked.openEnded) parsePeriodAmount(amountText) else null
+        val amount = if (worked.openEnded && worked.vow.checkIn != null) parsePeriodAmount(amountText) else null
         val changed = total != latest.total || carried != latest.carriedOver || end != latest.endDate ||
             amount != latest.periodAmount
         val terms = if (changed) {
@@ -351,11 +354,11 @@ class VowsRepository internal constructor(
         val work = vows.first().singleOrNull { it.vow.id == id } ?: return
         if (!work.isEditableOn(date)) return
         val ticked = withContext(workContext) {
-            val (period, amount) = work.periodOn(date)
-            // A vow that asks for no amount has nothing to tick to.
+            // A vow that asks for no amount, or has no period at all, has nothing to tick to.
+            val (period, amount) = work.periodOn(date) ?: return@withContext null
             amount ?: return@withContext null
             val count = work.counts[date] ?: 0
-            when (work.vow.checkIn) {
+            when (work.vow.requiredCheckIn) {
                 CheckIn.DAY -> maxOf(count, amount)
                 CheckIn.WEEK, CheckIn.MONTH -> count + maxOf(0, amount - periodProgress(period, work.counts, date))
             }

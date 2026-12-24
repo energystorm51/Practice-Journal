@@ -38,11 +38,11 @@ private fun walk(
     assumed: (PeriodAmount) -> Int,
 ): List<PeriodAmount> {
     // One plan for each version of the terms, not each period: a daily vow has hundreds.
-    val shares = vow.terms.indices.map { Shares(plan(vow.checkIn, vow.terms.subList(0, it + 1))) }
+    val shares = vow.terms.indices.map { Shares(plan(vow.requiredCheckIn, vow.terms.subList(0, it + 1))) }
     val dated = counts.entries.sortedBy { it.key }
     var counted = 0
     var done = 0L
-    return periodsThrough(vow.checkIn, shares.last().plan, through).map { period ->
+    return periodsThrough(vow.requiredCheckIn, shares.last().plan, through).map { period ->
         while (counted < dated.size && dated[counted].key < period.start) done += dated[counted++].value
         val termsIndex = vow.terms.indexOfLast { it.effectiveFrom <= period.start }
         val left = maxOf(0L, vow.terms[termsIndex].toRecord - done)

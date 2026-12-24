@@ -9,6 +9,7 @@ import java.time.LocalDate
  * One version of a vow's total, what was already done ([carriedOver]) and deadline. Across a vow's rows:
  * - [effectiveFrom] is never after [periodsFrom], and neither goes backwards from row to row.
  * - [periodsFrom] is the day after a period of the plan so far, or the start date in the first row.
+ *   A vow with no check-in period has no periods, so a later row's is the day the change was made.
  * - The first row has both dates on the vow's start date, and ends on or after it.
  */
 internal data class VowTerms(
@@ -30,7 +31,7 @@ internal data class VowFacts(
     val type: PracticeType,
     val name: String?,
     val startDate: LocalDate, // authoritative; the first row's periodsFrom equals it
-    val checkIn: CheckIn,
+    val checkIn: CheckIn?, // null only for a vow with no end date and no check-in period, which has no periods
     val sortOrder: Int,
     val closedDate: LocalDate?,
     val expiryPromptedFor: LocalDate?,
@@ -38,4 +39,7 @@ internal data class VowFacts(
 ) {
     /** Made with no end date. That's chosen when the vow is made, so every version of its terms agrees. */
     val openEnded: Boolean get() = terms.first().endDate == null
+
+    /** The check-in period of a vow that must have one: every vow with an end date does. */
+    val requiredCheckIn: CheckIn get() = requireNotNull(checkIn) { "vow $id has no check-in period" }
 }
