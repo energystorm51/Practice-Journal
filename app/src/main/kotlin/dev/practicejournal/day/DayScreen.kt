@@ -2,16 +2,13 @@ package dev.practicejournal.day
 
 import androidx.compose.foundation.BorderStroke
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.dp
 import dev.practicejournal.navigation.LeaveGuard
 import dev.practicejournal.theme.textButtonColors
 import androidx.compose.foundation.background
@@ -45,6 +42,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.practicejournal.R
+import dev.practicejournal.components.CircleIconButton
 import dev.practicejournal.components.dateWithWeekday
 import dev.practicejournal.components.nameRes
 import dev.practicejournal.components.unitRes
@@ -255,21 +253,7 @@ private fun ViewBar(onBackToMonth: () -> Unit, onEdit: () -> Unit, canEdit: Bool
             Text(stringResource(R.string.day_back_to_calendar), style = AppTheme.type.label, color = tint)
         }
         if (canEdit) {
-            IconButton(onClick = onEdit, enabled = enabled) {
-                Box(
-                    Modifier
-                        .size(EditButtonSize)
-                        .border(EditButtonBorder, tint, AppTheme.shapes.pill),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_edit),
-                        contentDescription = stringResource(R.string.day_edit),
-                        tint = tint,
-                        modifier = Modifier.size(EditIconSize),
-                    )
-                }
-            }
+            CircleIconButton(R.drawable.ic_edit, stringResource(R.string.day_edit), onClick = onEdit, enabled = enabled)
         }
     }
 }
@@ -309,10 +293,6 @@ private fun DiscardDialog(onDiscard: () -> Unit, onKeepEditing: () -> Unit) {
         },
     )
 }
-
-private val EditButtonSize = 36.dp
-private val EditButtonBorder = 1.5.dp
-private val EditIconSize = 18.dp
 
 @Composable
 private fun DateTitle(

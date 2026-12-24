@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="zh-rCN">
     <!-- The tab label and the screen's title. -->
     <string name="vows_title">许愿</string>
-    <string name="vows_add">+ 许愿</string>
+    <string name="vows_add">许愿</string>
     <string name="vows_empty">还没有许愿</string>
     <!-- A vow without its own name: 白话佛法 1000 篇. Type name, total, unit. -->
     <string name="vows_default_name">%1$s %2$d %3$s</string>
