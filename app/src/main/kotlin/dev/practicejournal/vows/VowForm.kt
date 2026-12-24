@@ -69,6 +69,7 @@ data class VowForm(
     val shownProblems: Set<VowProblem>
         get() = problems.filterTo(mutableSetOf()) {
             when (it) {
+                VowProblem.NAME_REQUIRED -> name.isNotEmpty() // an empty box says 必填 instead
                 VowProblem.TOTAL_INVALID -> totalText.isNotBlank()
                 VowProblem.DURATION_INVALID -> durationText.isNotBlank()
                 else -> true

@@ -196,6 +196,22 @@ class VowSheetStateTest {
         assertEquals("", sheet.form.value!!.carriedText)
     }
 
+    @Test fun `a 其他 vow needs a name before it can go on`() = withSheet { sheet ->
+        sheet.openCreate()
+        advanceUntilIdle()
+        sheet.onTypeChange(PracticeType.OTHER)
+        sheet.onTotalChange("100")
+        sheet.onDurationChange("10")
+        advanceUntilIdle()
+        assertEquals(setOf(VowProblem.NAME_REQUIRED), sheet.form.value!!.problems)
+        assertFalse("the empty box says 必填 instead of being marked wrong", VowProblem.NAME_REQUIRED in sheet.form.value!!.shownProblems)
+        assertFalse(sheet.form.value!!.canGoNext)
+
+        sheet.onNameChange("抄经")
+        advanceUntilIdle()
+        assertTrue(sheet.form.value!!.canGoNext)
+    }
+
     @Test fun `editing starts from the latest total and end date`() = withSheet { sheet ->
         val vow = savedVow()
         sheet.openEdit(vow)

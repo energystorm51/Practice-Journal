@@ -9,4 +9,6 @@
     <string name="practice_baihua_unit">篇</string>
     <string name="practice_duren">度人</string>
     <string name="practice_duren_unit">位</string>
+    <string name="practice_other">其他</string>
+    <string name="practice_other_unit">次</string>
 </resources>

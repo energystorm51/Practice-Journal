@@ -150,8 +150,9 @@ class VowSheetState(
     private fun VowForm.checked(): VowForm {
         // An extension keeps the name, total and 已完成; only its new end date is checked.
         val extending = mode == VowSheetMode.EXTEND
+        val checkedType = if (extending) PracticeType.NIANJING else type
         val checkedName = if (extending) "" else name
         val checkedCarried = if (extending) "" else carriedText
-        return copy(problems = vows.problems(checkedName, totalText, checkedCarried, countFrom, deadline))
+        return copy(problems = vows.problems(checkedType, checkedName, totalText, checkedCarried, countFrom, deadline))
     }
 }

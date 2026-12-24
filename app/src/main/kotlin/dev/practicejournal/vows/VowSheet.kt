@@ -111,18 +111,26 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
                 }
             }
         }
-        val builtName = LocalResources.current.vowName(form.type, null, form.totalText.trim().toIntOrNull() ?: 0)
+        // A 其他 vow needs a name, so its box asks for one instead of suggesting the built name.
+        val placeholder = if (form.type == PracticeType.OTHER) {
+            stringResource(R.string.vows_field_name_required_hint)
+        } else {
+            LocalResources.current.vowName(form.type, null, form.totalText.trim().toIntOrNull() ?: 0)
+        }
+        val nameProblem = when {
+            VowProblem.NAME_TOO_LONG in problems -> stringResource(R.string.vows_problem_name_too_long, VowLimits.MAX_NAME_LENGTH)
+            VowProblem.NAME_REQUIRED in problems -> stringResource(R.string.vows_problem_name_required)
+            else -> null
+        }
         OutlinedTextField(
             value = form.name,
             onValueChange = sheet::onNameChange,
             enabled = editable,
             label = { Text(stringResource(R.string.vows_field_name)) },
-            placeholder = { Text(builtName) },
+            placeholder = { Text(placeholder) },
             singleLine = true,
-            isError = VowProblem.NAME_TOO_LONG in problems,
-            supportingText = problemText(VowProblem.NAME_TOO_LONG in problems) {
-                stringResource(R.string.vows_problem_name_too_long, VowLimits.MAX_NAME_LENGTH)
-            },
+            isError = nameProblem != null,
+            supportingText = problemText(nameProblem != null) { nameProblem.orEmpty() },
             colors = outlinedFieldColors(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth(),

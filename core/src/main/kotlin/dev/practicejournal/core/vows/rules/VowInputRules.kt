@@ -1,5 +1,6 @@
 package dev.practicejournal.core.vows.rules
 
+import dev.practicejournal.core.goals.model.PracticeType
 import dev.practicejournal.core.goals.rules.parseWholeNumber
 import dev.practicejournal.core.vows.model.Deadline
 import dev.practicejournal.core.vows.model.VowLimits.MAX_DURATION
@@ -22,10 +23,11 @@ internal fun parseVowCount(text: String): Int? = if (text.isBlank()) 0 else pars
 internal fun parseCarried(text: String): Int? = if (text.isBlank()) 0 else parseWholeNumber(text, 0..MAX_TOTAL)
 
 /**
- * What stops a vow from being saved. The name and 已完成 are optional; the name is trimmed
- * first, and 已完成 must be below the total.
+ * What stops a vow from being saved. The name is trimmed first, and is optional except for a
+ * 其他 vow, which needs one to say what it is. 已完成 is optional and must be below the total.
  */
 internal fun vowProblems(
+    type: PracticeType,
     name: String,
     totalText: String,
     carriedText: String,
@@ -35,6 +37,7 @@ internal fun vowProblems(
     buildSet {
         val trimmed = name.trim()
         if (trimmed.codePointCount(0, trimmed.length) > MAX_NAME_LENGTH) add(VowProblem.NAME_TOO_LONG)
+        if (type == PracticeType.OTHER && trimmed.isEmpty()) add(VowProblem.NAME_REQUIRED)
         val total = parseTotal(totalText)
         if (total == null) add(VowProblem.TOTAL_INVALID)
         val carried = parseCarried(carriedText)

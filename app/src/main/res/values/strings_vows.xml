@@ -71,6 +71,8 @@
     <!-- Max characters. -->
     <string name="vows_problem_name_too_long">名称最多 %1$d 个字</string>
     <!-- Lowest, highest. -->
+    <string name="vows_problem_name_required">请填写名称</string>
+    <string name="vows_field_name_required_hint">必填</string>
     <string name="vows_problem_total_invalid">请输入 %1$d 到 %2$d 之间的整数</string>
     <string name="vows_problem_carried">已完成须少于总数</string>
     <string name="vows_problem_duration_invalid">请输入 %1$d 到 %2$d 之间的整数</string>

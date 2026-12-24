@@ -12,6 +12,7 @@ val PracticeType.nameRes: Int
         PracticeType.XIAOFANGZI -> R.string.practice_xiaofangzi
         PracticeType.BAIHUA -> R.string.practice_baihua
         PracticeType.DUREN -> R.string.practice_duren
+        PracticeType.OTHER -> R.string.practice_other
     }
 
 @get:StringRes
@@ -21,4 +22,5 @@ val PracticeType.unitRes: Int
         PracticeType.XIAOFANGZI -> R.string.practice_xiaofangzi_unit
         PracticeType.BAIHUA -> R.string.practice_baihua_unit
         PracticeType.DUREN -> R.string.practice_duren_unit
+        PracticeType.OTHER -> R.string.practice_other_unit
     }

@@ -123,9 +123,18 @@ class VowsRepository internal constructor(
             .map { it.summary(today) }
     }.flowOn(workContext)
 
-    /** What stops a vow from being saved; empty when it can be. [carriedText] is 已完成, blank for 0. */
-    fun problems(name: String, totalText: String, carriedText: String, start: LocalDate, deadline: Deadline): Set<VowProblem> =
-        vowProblems(name, totalText, carriedText, start, deadline)
+    /**
+     * What stops a vow of [type] from being saved; empty when it can be. [carriedText] is 已完成,
+     * blank for 0. A 其他 vow needs a name.
+     */
+    fun problems(
+        type: PracticeType,
+        name: String,
+        totalText: String,
+        carriedText: String,
+        start: LocalDate,
+        deadline: Deadline,
+    ): Set<VowProblem> = vowProblems(type, name, totalText, carriedText, start, deadline)
 
     /** What a new vow would ask for, sharing what's left after 已完成, or null while what's typed can't be saved. */
     suspend fun estimate(
@@ -135,7 +144,8 @@ class VowsRepository internal constructor(
         totalText: String,
         carriedText: String = "",
     ): VowEstimate? {
-        if (vowProblems("", totalText, carriedText, start, deadline).isNotEmpty()) return null
+        // The estimate doesn't depend on the type or name, so a missing 其他 name doesn't hold it up.
+        if (vowProblems(PracticeType.NIANJING, "", totalText, carriedText, start, deadline).isNotEmpty()) return null
         val total = parseTotal(totalText)!!
         val carried = parseCarried(carriedText)!!
         // A long daily vow has hundreds of periods to share the total across.
@@ -155,7 +165,7 @@ class VowsRepository internal constructor(
         checkIn: CheckIn,
         carriedText: String = "",
     ): Set<VowProblem> {
-        val problems = vowProblems(name, totalText, carriedText, start, deadline)
+        val problems = vowProblems(type, name, totalText, carriedText, start, deadline)
         if (problems.isNotEmpty()) return problems
         vowDao.insertVowWithTerms(
             VowEntity(type = type, name = name.cleanName(), startDate = start, checkIn = checkIn, sortOrder = 0),
@@ -174,7 +184,7 @@ class VowsRepository internal constructor(
      */
     suspend fun edit(id: Long, name: String, totalText: String, carriedText: String, deadline: Deadline): Set<VowProblem> {
         val worked = workNow(id) ?: return emptySet()
-        val problems = vowProblems(name, totalText, carriedText, worked.vow.startDate, deadline)
+        val problems = vowProblems(worked.vow.type, name, totalText, carriedText, worked.vow.startDate, deadline)
         if (problems.isNotEmpty() || worked.isFinished()) return problems
         val total = parseTotal(totalText)!!
         val carried = parseCarried(carriedText)!!
@@ -200,7 +210,8 @@ class VowsRepository internal constructor(
         val worked = workNow(id) ?: return emptySet()
         val from = worked.end.plusDays(1)
         val latest = worked.vow.terms.last()
-        val problems = vowProblems("", latest.total.toString(), "", from, deadline)
+        // Only the new end date is checked: the vow keeps its name, total and 已完成.
+        val problems = vowProblems(PracticeType.NIANJING, "", latest.total.toString(), "", from, deadline)
         if (problems.isNotEmpty() || worked.isFinished()) return problems
         vowDao.replaceTerms(
             id,

@@ -34,7 +34,7 @@ class DateTextTest {
 
     @Test fun `every practice type has a name and a unit`() {
         val names = PracticeType.entries.map { resources.getString(it.nameRes) to resources.getString(it.unitRes) }
-        assertEquals(listOf("念经" to "遍", "小房子" to "张", "白话佛法" to "篇", "度人" to "位"), names)
+        assertEquals(listOf("念经" to "遍", "小房子" to "张", "白话佛法" to "篇", "度人" to "位", "其他" to "次"), names)
     }
 
     @Test fun `the app name still resolves`() = assertEquals("功课本", resources.getString(R.string.common_app_name))

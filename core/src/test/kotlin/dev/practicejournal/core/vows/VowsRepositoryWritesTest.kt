@@ -4,6 +4,7 @@ import dev.practicejournal.core.days.DaysRepository
 import dev.practicejournal.core.goals.GoalsRepository
 import dev.practicejournal.core.goals.model.PracticeType.DUREN
 import dev.practicejournal.core.goals.model.PracticeType.NIANJING
+import dev.practicejournal.core.goals.model.PracticeType.OTHER
 import dev.practicejournal.core.testing.date
 import dev.practicejournal.core.testing.fixedToday
 import dev.practicejournal.core.testing.inMemoryDatabase
@@ -85,7 +86,7 @@ class VowsRepositoryWritesTest {
             setOf(VowProblem.TOTAL_INVALID, VowProblem.END_BEFORE_START),
             vows.create(NIANJING, "", "0", date("12-10"), Deadline.EndDate(date("12-09")), CheckIn.DAY),
         )
-        assertEquals(setOf(VowProblem.NAME_TOO_LONG), vows.problems("一".repeat(21), "5", "", date("12-10"), days(1)))
+        assertEquals(setOf(VowProblem.NAME_TOO_LONG), vows.problems(NIANJING, "一".repeat(21), "5", "", date("12-10"), days(1)))
         assertTrue(db.vowDao().vows().first().isEmpty())
     }
 
@@ -303,6 +304,17 @@ class VowsRepositoryWritesTest {
         assertEquals(1, countOn(vow, "12-09"))
         assertTrue("goals alone", vows.setDayCounts(date("12-08"), mapOf(goal to "3"), emptyMap()))
         assertEquals(3, goalCountOn("12-08"))
+    }
+
+    @Test fun `a 其他 vow is refused without a name, and its name can't be blanked`() = runTest {
+        assertEquals(setOf(VowProblem.NAME_REQUIRED), vows.problems(OTHER, " ", "5", "", date("12-10"), days(1)))
+        assertEquals(setOf(VowProblem.NAME_REQUIRED), vows.create(OTHER, " ", "40", date("12-07"), weeks(4), CheckIn.WEEK))
+        assertEquals(emptyList<Any>(), db.vowDao().vows().first())
+
+        assertEquals(emptySet<VowProblem>(), vows.create(OTHER, "抄经", "40", date("12-07"), weeks(4), CheckIn.WEEK))
+        val id = db.vowDao().vows().first().single().id
+        assertEquals(setOf(VowProblem.NAME_REQUIRED), vows.edit(id, "", "40", "", weeks(4)))
+        assertEquals("抄经", row(id).name)
     }
 
     @Test fun `a vow can start with 已完成 carried over, counted in what's done`() = runTest {
