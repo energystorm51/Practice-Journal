@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
+import dev.practicejournal.core.goals.model.PracticeType
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
@@ -54,6 +55,12 @@ internal abstract class VowDao {
         deleteTerms(id)
         deleteVowRow(id)
     }
+
+    @Query("UPDATE vow SET practiceType = :type WHERE id = :id")
+    abstract suspend fun setType(id: Long, type: PracticeType)
+
+    @Query("UPDATE vow SET startDate = :start WHERE id = :id")
+    abstract suspend fun setStartDate(id: Long, start: LocalDate)
 
     @Query("UPDATE vow SET name = :name WHERE id = :id")
     abstract suspend fun setName(id: Long, name: String?)

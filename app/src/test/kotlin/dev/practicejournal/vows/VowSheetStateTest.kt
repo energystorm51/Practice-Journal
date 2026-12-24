@@ -101,10 +101,12 @@ class VowSheetStateTest {
 
     @Test fun `a refused save goes back to the form with the problems`() = withSheet { sheet ->
         val vow = savedVow()
-        // The sheet thinks the vow started earlier than it did, so an end date the vow refuses looks fine here.
-        sheet.openEdit(vow.copy(startDate = vow.startDate.minusDays(60)))
+        // The sheet thinks the vow ends earlier than it does, so an extension the vow refuses looks fine here.
+        val end = vow.endDate!!
+        sheet.openExtend(vow.copy(endDate = end.minusDays(30)))
         sheet.opened()
-        sheet.onEndDateChange(vow.startDate.minusDays(10))
+        sheet.onDeadlineChoice(DeadlineChoice.END_DATE)
+        sheet.onEndDateChange(end.minusDays(10))
         assertTrue(sheet.form.value!!.canSave)
         sheet.onSave()
         val back = sheet.form.first { it != null && !it.saving }!!
@@ -191,6 +193,18 @@ class VowSheetStateTest {
         sheet.onSave()
         advanceUntilIdle()
         assertEquals(20, vows.list.first().active.single().latestCarriedOver)
+    }
+
+    @Test fun `editing saves a new type and start`() = withSheet { sheet ->
+        sheet.openEdit(savedVow())
+        advanceUntilIdle()
+        sheet.onTypeChange(PracticeType.CHANHUI)
+        sheet.onStartChange(today.minusDays(9))
+        advanceUntilIdle()
+        sheet.onSave()
+        advanceUntilIdle()
+        val edited = vows.list.first().active.single()
+        assertEquals(listOf<Any?>(PracticeType.CHANHUI, today.minusDays(9)), listOf(edited.type, edited.startDate))
     }
 
     @Test fun `a vow with nothing carried over opens its edit with the box empty`() = withSheet { sheet ->

@@ -234,7 +234,12 @@ class VowsRepository internal constructor(
      * amounts. A duration counts from the vow's start. Whether it has an end date is fixed when
      * it's made: a vow with no end date ignores [deadline], and a null one keeps a dated vow's
      * end. Only a vow with no end date takes [periodAmountText], its amount per period, blank for
-     * none, which changes like the total. A completed or closed vow is left as it is.
+     * none, which changes like the total. A new [type] changes only its type and unit.
+     *
+     * A new [start] redoes the whole schedule, as if the vow had been made that day: its terms
+     * become one row from the new start with the values saved here. An end date left as it was
+     * keeps its anchor, so a vow made with a duration keeps its end date. A completed or closed
+     * vow is left as it is.
      */
     suspend fun edit(
         id: Long,
@@ -243,28 +248,37 @@ class VowsRepository internal constructor(
         carriedText: String,
         deadline: Deadline?,
         periodAmountText: String = "",
+        type: PracticeType? = null,
+        start: LocalDate? = null,
     ): Set<VowProblem> {
         val worked = workNow(id) ?: return emptySet()
+        val newType = type ?: worked.vow.type
+        val newStart = start ?: worked.vow.startDate
         val kept = deadline.takeUnless { worked.openEnded }
         val amountText = periodAmountText.takeIf { worked.openEnded }.orEmpty()
-        val problems = vowProblems(worked.vow.type, name, totalText, carriedText, worked.vow.startDate, kept, amountText)
+        val problems = vowProblems(newType, name, totalText, carriedText, newStart, kept, amountText)
         if (problems.isNotEmpty() || worked.isFinished()) return problems
         val total = parseTotal(totalText)!!
         val carried = parseCarried(carriedText)!!
         val latest = worked.vow.terms.last()
-        val end = kept?.let { endDateOf(worked.vow.startDate, it) } ?: latest.endDate
-        val anchor = kept?.let(::anchorOf) ?: latest.anchor
+        val end = kept?.let { endDateOf(newStart, it) } ?: latest.endDate
+        val restarted = newStart != worked.vow.startDate
+        val anchor = if (restarted && end == latest.endDate) latest.anchor else kept?.let(::anchorOf) ?: latest.anchor
         val amount = if (worked.openEnded && worked.vow.checkIn != null) parsePeriodAmount(amountText) else null
         val changed = total != latest.total || carried != latest.carriedOver || end != latest.endDate ||
             amount != latest.periodAmount
-        val terms = if (changed) {
-            changedTerms(worked, total, carried, end, anchor, amount)
-        } else {
-            null
+        val terms = when {
+            restarted -> listOf(VowTermsEntity(id, newStart, newStart, total, end, anchor, carried, amount))
+            changed -> changedTerms(worked, total, carried, end, anchor, amount)
+            else -> null
         }
         db.withTransaction {
             vowDao.setName(id, name.cleanName())
+            if (newType != worked.vow.type) vowDao.setType(id, newType)
+            if (restarted) vowDao.setStartDate(id, newStart)
             terms?.let { vowDao.replaceTerms(id, it) }
+            // A new end date is asked about again once it has passed.
+            if (restarted && end != latest.endDate) vowDao.setExpiryPromptedFor(id, null)
         }
         return problems
     }

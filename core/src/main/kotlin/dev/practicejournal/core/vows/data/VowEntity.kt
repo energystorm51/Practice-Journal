@@ -8,8 +8,8 @@ import dev.practicejournal.core.vows.model.CheckIn
 import java.time.LocalDate
 
 /**
- * A vow. Its total and deadline live in vow_terms and its counts in vow_count. It is never
- * removed: closing it sets [closedDate], so past days keep it. [expiryPromptedFor] is the end
+ * A vow. Its total and deadline live in vow_terms and its counts in vow_count. Closing it sets
+ * [closedDate], so past days keep it; only deleting it removes it, with its terms and counts. [expiryPromptedFor] is the end
  * date the user was last asked about once it had passed, so each end date asks only once.
  */
 @Entity(tableName = "vow")

@@ -115,7 +115,7 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
                     FilterChip(
                         selected = form.type == type,
                         onClick = { sheet.onTypeChange(type) },
-                        enabled = creating && editable,
+                        enabled = editable,
                         label = { Text(stringResource(type.nameRes)) },
                         shape = AppTheme.shapes.pill,
                     )
@@ -182,7 +182,8 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
             required = true,
             date = form.start,
             today = form.today,
-            enabled = creating && editable,
+            // Changing the start redoes the vow's whole schedule from the new day.
+            enabled = editable,
             onPick = sheet::onStartChange,
         )
         // Whether a vow has an end date is chosen when it's made, so it's fixed afterwards.

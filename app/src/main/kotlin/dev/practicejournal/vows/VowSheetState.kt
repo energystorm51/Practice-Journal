@@ -162,7 +162,7 @@ class VowSheetState(
                 )
                 VowSheetMode.EDIT -> vows.edit(
                     saving.vowId!!, saving.name, saving.totalText, saving.carriedText, saving.deadline,
-                    saving.periodAmountText,
+                    saving.periodAmountText, type = saving.type, start = saving.start,
                 )
                 VowSheetMode.EXTEND -> vows.extend(saving.vowId!!, requireNotNull(saving.deadline))
             }

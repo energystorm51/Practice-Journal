@@ -34,7 +34,13 @@ import java.time.temporal.ChronoUnit
  * completion day are each worked out once, and only when first needed, so building one for
  * every vow costs nothing until it's read.
  */
-internal class VowWork(val vow: VowFacts, val counts: Map<LocalDate, Int>) {
+internal class VowWork(val vow: VowFacts, storedCounts: Map<LocalDate, Int>) {
+
+    /**
+     * The counts from the start on. A start moved later keeps the earlier counts stored, but they
+     * don't count unless it moves back.
+     */
+    val counts: Map<LocalDate, Int> = storedCounts.filterKeys { it >= vow.startDate }
 
     /** The planned periods; a vow with no end date has none, so ask [openEnded] first. */
     val plan by lazy { plan(vow.requiredCheckIn, vow.terms) }

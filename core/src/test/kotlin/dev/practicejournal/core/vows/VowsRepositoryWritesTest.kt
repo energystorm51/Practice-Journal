@@ -178,6 +178,81 @@ class VowsRepositoryWritesTest {
         assertEquals(setOf(VowProblem.END_BEFORE_START), vows.edit(id, "", "40", "", Deadline.EndDate(date("11-29"))))
     }
 
+    @Test fun `changing the type changes only the type, and the vow keeps its place`() = runTest {
+        val id = create("11-30", weeks(4), "40")
+        count(id, "12-01", 4)
+        val terms = termsOf(id)
+        val place = row(id).sortOrder
+
+        assertEquals(emptySet<VowProblem>(), vows.edit(id, "", "40", "", weeks(4), type = CHANHUI))
+
+        assertEquals(CHANHUI, row(id).type)
+        assertEquals(place, row(id).sortOrder)
+        assertEquals(terms, termsOf(id))
+        assertEquals(4, summary(id).done)
+        // 其他 still needs a name.
+        assertEquals(setOf(VowProblem.NAME_REQUIRED), vows.edit(id, "", "40", "", weeks(4), type = OTHER))
+        assertEquals(CHANHUI, row(id).type)
+    }
+
+    @Test fun `changing the start redoes the whole schedule from it, with the latest terms`() = runTest {
+        val id = create("12-07", weeks(4), "40")
+        val end = LocalDate.parse("2027-01-03")
+        count(id, "12-03", 5)
+        count(id, "12-08", 2)
+        vows.edit(id, "", "52", "", weeks(4))
+        assertEquals(2, termsOf(id).size)
+        assertEquals(2, summary(id).done) // 12-03 is before the start
+
+        // Earlier: one fresh row from the new start; a duration-based vow keeps its end date.
+        assertEquals(emptySet<VowProblem>(), vows.edit(id, "", "52", "", Deadline.EndDate(end), start = date("11-30")))
+        assertEquals(date("11-30"), row(id).startDate)
+        assertEquals(
+            listOf(VowTermsEntity(id, date("11-30"), date("11-30"), 52, end, Anchor.START)),
+            termsOf(id),
+        )
+        var detail = vows.detail(id).first()!!
+        assertEquals(7, detail.summary.done)
+        assertEquals(5, detail.periods.size)
+        assertEquals(listOf(PAST, CURRENT), detail.periods.take(2).map { it.state })
+        assertEquals(listOf(10, 12), detail.periods.take(2).map { it.amount })
+
+        // Later: the count before the new start stays stored but doesn't count.
+        vows.edit(id, "", "52", "", Deadline.EndDate(end), start = date("12-07"))
+        detail = vows.detail(id).first()!!
+        assertEquals(2, detail.summary.done)
+        assertEquals(listOf(13, 13, 13, 13), detail.periods.map { it.amount })
+        assertEquals(5, countOn(id, "12-03"))
+
+        // Back again, and it counts once more.
+        vows.edit(id, "", "52", "", Deadline.EndDate(end), start = date("11-30"))
+        assertEquals(7, summary(id).done)
+    }
+
+    @Test fun `a start moved past the end date is refused`() = runTest {
+        val id = create("12-07", weeks(4), "40")
+        val end = LocalDate.parse("2027-01-03")
+
+        assertEquals(
+            setOf(VowProblem.END_BEFORE_START),
+            vows.edit(id, "", "40", "", Deadline.EndDate(end), start = LocalDate.parse("2027-01-04")),
+        )
+        assertEquals(date("12-07"), row(id).startDate)
+    }
+
+    @Test fun `a new start with other changes saves them all in its one fresh row`() = runTest {
+        val id = create("12-07", weeks(4), "40")
+        val newEnd = LocalDate.parse("2027-01-31")
+        db.vowDao().setExpiryPromptedFor(id, LocalDate.parse("2027-01-03"))
+
+        vows.edit(id, "新", "60", "6", Deadline.EndDate(newEnd), start = date("12-01"), type = CHANHUI)
+
+        assertEquals("新", row(id).name)
+        assertEquals(CHANHUI, row(id).type)
+        assertEquals(listOf(VowTermsEntity(id, date("12-01"), date("12-01"), 60, newEnd, Anchor.END, 6)), termsOf(id))
+        assertNull(row(id).expiryPromptedFor)
+    }
+
     @Test fun `a closed vow can't be edited or extended`() = runTest {
         val id = create("12-01", days(31), "31", CheckIn.DAY)
         vows.close(id)
