@@ -21,7 +21,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.practicejournal.R
+import dev.practicejournal.components.CircleIconButton
 import dev.practicejournal.components.ReportSheetOpen
 import dev.practicejournal.components.dateNumeric
 import dev.practicejournal.components.unitRes
@@ -42,7 +42,6 @@ import dev.practicejournal.core.vows.model.VowDetail
 import dev.practicejournal.core.vows.model.VowStatus
 import dev.practicejournal.core.vows.model.VowSummary
 import dev.practicejournal.theme.AppTheme
-import dev.practicejournal.theme.textButtonColors
 import dev.practicejournal.components.vowName
 
 /** A vow's page: what's been done, every period, and 修改 / 结束许愿 while it's still going. */
@@ -148,9 +147,9 @@ private fun PageArrow(icon: Int, description: String, enabled: Boolean, onClick:
     }
 }
 
-/** "‹ 许愿" back to the list on the left; 修改 on the right while the vow can still change. */
+/** "‹ 许愿" back to the list on the left; ✎ (修改) on the right while the vow can still change. */
 @Composable
-private fun TopBar(onBack: () -> Unit, onEdit: (() -> Unit)?) {
+internal fun TopBar(onBack: () -> Unit, onEdit: (() -> Unit)?) {
     val tint = AppTheme.colors.accentText
     Row(
         Modifier.fillMaxWidth().padding(top = AppTheme.spacing.s),
@@ -169,7 +168,8 @@ private fun TopBar(onBack: () -> Unit, onEdit: (() -> Unit)?) {
             Text(stringResource(R.string.vows_title), style = AppTheme.type.label, color = tint)
         }
         if (onEdit != null) {
-            TextButton(onClick = onEdit, colors = textButtonColors()) { Text(stringResource(R.string.vows_edit)) }
+            // The same ✎ the day screen has at its top right.
+            CircleIconButton(R.drawable.ic_edit, stringResource(R.string.vows_edit), onClick = onEdit)
         }
     }
 }
