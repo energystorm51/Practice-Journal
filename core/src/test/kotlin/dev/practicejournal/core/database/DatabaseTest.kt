@@ -2,6 +2,9 @@ package dev.practicejournal.core.database
 
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.practicejournal.core.days.DaysRepository
 import dev.practicejournal.core.goals.data.GoalEntity
@@ -368,6 +371,55 @@ class DatabaseTest {
         assertEquals(listOf("1 2026-12-02 7", "4 2026-11-02 1"), rows("SELECT * FROM vow_count ORDER BY vowId"))
         migrated.execSQL("INSERT INTO vow (practiceType, name, startDate, checkIn, sortOrder) VALUES ('chanhui', NULL, '2026-12-10', NULL, 3)")
         assertEquals(listOf("10 null"), rows("SELECT id, checkIn FROM vow WHERE practiceType = 'chanhui'"))
+    }
+
+    @Test fun `the app opens a version 8 file with foreign keys enforced, keeping every vow's terms and counts`() = runTest {
+        migrations.createDatabase(MIGRATION_DB, 8).use {
+            it.execSQL(
+                "INSERT INTO vow (id, practiceType, name, startDate, checkIn, sortOrder, closedDate, expiryPromptedFor) " +
+                    "VALUES (1, 'baihua', '白话', '2026-12-01', 'week', 0, NULL, NULL)",
+            )
+            it.execSQL(
+                "INSERT INTO vow_terms (vowId, effectiveFrom, periodsFrom, total, endDate, anchor, carriedOver, periodAmount) " +
+                    "VALUES (1, '2026-12-01', '2026-12-01', 100, NULL, 'start', 0, 20)",
+            )
+            it.execSQL("INSERT INTO vow_count (vowId, date, count) VALUES (1, '2026-12-02', 7)")
+        }
+        var enforcedWhileMigrating = false
+        // Opens the file the app's way, but with foreign keys enforced from the start, migrations included.
+        val enforcing = SupportSQLiteOpenHelper.Factory { config ->
+            val room = config.callback
+            FrameworkSQLiteOpenHelperFactory().create(
+                SupportSQLiteOpenHelper.Configuration.builder(config.context)
+                    .name(config.name)
+                    .callback(
+                        object : SupportSQLiteOpenHelper.Callback(room.version) {
+                            override fun onConfigure(db: SupportSQLiteDatabase) {
+                                room.onConfigure(db)
+                                db.setForeignKeyConstraintsEnabled(true)
+                            }
+                            override fun onCreate(db: SupportSQLiteDatabase) = room.onCreate(db)
+                            override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                                db.query("PRAGMA foreign_keys").use { c -> c.moveToFirst(); enforcedWhileMigrating = c.getInt(0) == 1 }
+                                room.onUpgrade(db, oldVersion, newVersion)
+                            }
+                            override fun onDowngrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) =
+                                room.onDowngrade(db, oldVersion, newVersion)
+                            override fun onOpen(db: SupportSQLiteDatabase) = room.onOpen(db)
+                        },
+                    )
+                    .build(),
+            )
+        }
+        val opened = PracticeDatabase.open(RuntimeEnvironment.getApplication(), MIGRATION_DB, enforcing).room
+        try {
+            assertEquals(listOf(1L), opened.vowDao().vows().first().map { it.id })
+            assertTrue("foreign keys were enforced while migrating", enforcedWhileMigrating)
+            assertEquals(listOf(100 to 20), opened.vowDao().terms().first().map { it.total to it.periodAmount })
+            assertEquals(listOf(7), opened.vowDao().counts().first().map { it.count })
+        } finally {
+            opened.close()
+        }
     }
 
     @Test fun `the app opens a version 1 file through every migration`() = runTest {

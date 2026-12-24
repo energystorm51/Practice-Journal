@@ -2,6 +2,7 @@ package dev.practicejournal.core.database
 
 import android.content.Context
 import androidx.room.Room
+import androidx.sqlite.db.SupportSQLiteOpenHelper
 
 /**
  * The app's database as `app` sees it: something to open once and hand to the repositories.
@@ -28,11 +29,19 @@ class PracticeDatabase internal constructor(internal val room: AppDatabase) {
                     .build(),
             )
 
-        /** The same, on another file, so tests can open a file the way the app does. */
-        internal fun open(context: Context, fileName: String): PracticeDatabase =
+        /**
+         * The same, on another file, so tests can open a file the way the app does. A test can
+         * pass its own [helperFactory], for example to open with foreign keys enforced.
+         */
+        internal fun open(
+            context: Context,
+            fileName: String,
+            helperFactory: SupportSQLiteOpenHelper.Factory? = null,
+        ): PracticeDatabase =
             PracticeDatabase(
                 Room.databaseBuilder(context, AppDatabase::class.java, fileName)
                     .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                    .apply { if (helperFactory != null) openHelperFactory(helperFactory) }
                     .build(),
             )
     }

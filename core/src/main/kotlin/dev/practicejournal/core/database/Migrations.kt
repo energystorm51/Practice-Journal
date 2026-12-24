@@ -123,28 +123,50 @@ internal val MIGRATION_7_8 = object : Migration(7, 8) {
 /**
  * Version 8 → 9: a vow with no end date may have no check-in period, so vow.checkIn may be null.
  * SQLite can't drop NOT NULL from a column, so the table is rebuilt with every row copied as it
- * was. vow_terms and vow_count point at vow by name, so they follow the new table. Room turns
- * foreign keys on only after migrating, so the rebuild checks them itself, and it keeps the
- * highest id ever handed out, so a removed vow's id is never used again.
+ * was. vow_terms and vow_count point at vow, and foreign keys may be enforced while migrating,
+ * so they're set aside and rebuilt too: vow is only dropped once nothing points at it, and they
+ * go back after it, so no row is ever without its vow. The checks also wait for the commit. It
+ * then checks the links itself, and keeps the highest id ever handed out, so a removed vow's id
+ * is never used again.
  */
 internal val MIGRATION_8_9 = object : Migration(8, 9) {
     override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("PRAGMA defer_foreign_keys = ON")
         val lastId = connection.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'vow'").use {
             if (it.step()) it.getLong(0) else 0L
         }
+        listOf("vow", "vow_terms", "vow_count").forEach { connection.execSQL("CREATE TABLE _kept_$it AS SELECT * FROM $it") }
+        listOf("vow_count", "vow_terms", "vow").forEach { connection.execSQL("DROP TABLE $it") }
         connection.execSQL(
-            "CREATE TABLE `_new_vow` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `practiceType` TEXT NOT NULL, " +
+            "CREATE TABLE `vow` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `practiceType` TEXT NOT NULL, " +
                 "`name` TEXT, `startDate` TEXT NOT NULL, `checkIn` TEXT, `sortOrder` INTEGER NOT NULL, " +
                 "`closedDate` TEXT, `expiryPromptedFor` TEXT)",
         )
         connection.execSQL(
-            "INSERT INTO _new_vow (id, practiceType, name, startDate, checkIn, sortOrder, closedDate, expiryPromptedFor) " +
-                "SELECT id, practiceType, name, startDate, checkIn, sortOrder, closedDate, expiryPromptedFor FROM vow",
+            "CREATE TABLE `vow_terms` (`vowId` INTEGER NOT NULL, `effectiveFrom` TEXT NOT NULL, `periodsFrom` TEXT NOT NULL, " +
+                "`total` INTEGER NOT NULL, `endDate` TEXT, `anchor` TEXT NOT NULL, `carriedOver` INTEGER NOT NULL DEFAULT 0, " +
+                "`periodAmount` INTEGER, PRIMARY KEY(`vowId`, `periodsFrom`), FOREIGN KEY(`vowId`) REFERENCES `vow`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE NO ACTION )",
         )
-        connection.execSQL("DROP TABLE vow")
-        connection.execSQL("ALTER TABLE _new_vow RENAME TO vow")
+        connection.execSQL(
+            "CREATE TABLE `vow_count` (`vowId` INTEGER NOT NULL, `date` TEXT NOT NULL, `count` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`vowId`, `date`), FOREIGN KEY(`vowId`) REFERENCES `vow`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        )
+        connection.execSQL(
+            "INSERT INTO vow (id, practiceType, name, startDate, checkIn, sortOrder, closedDate, expiryPromptedFor) " +
+                "SELECT id, practiceType, name, startDate, checkIn, sortOrder, closedDate, expiryPromptedFor FROM _kept_vow",
+        )
+        connection.execSQL(
+            "INSERT INTO vow_terms (vowId, effectiveFrom, periodsFrom, total, endDate, anchor, carriedOver, periodAmount) " +
+                "SELECT vowId, effectiveFrom, periodsFrom, total, endDate, anchor, carriedOver, periodAmount FROM _kept_vow_terms",
+        )
+        connection.execSQL("INSERT INTO vow_count (vowId, date, count) SELECT vowId, date, count FROM _kept_vow_count")
+        listOf("vow_count", "vow_terms", "vow").forEach { connection.execSQL("DROP TABLE _kept_$it") }
         connection.execSQL("UPDATE sqlite_sequence SET seq = MAX(seq, $lastId) WHERE name = 'vow'")
-        connection.execSQL("INSERT INTO sqlite_sequence (name, seq) SELECT 'vow', $lastId WHERE $lastId > 0 AND NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'vow')")
+        connection.execSQL(
+            "INSERT INTO sqlite_sequence (name, seq) SELECT 'vow', $lastId " +
+                "WHERE $lastId > 0 AND NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'vow')",
+        )
         connection.prepare("PRAGMA foreign_key_check").use { check ->
             check(!check.step()) { "vow rebuild broke a foreign key in ${check.getText(0)}" }
         }
