@@ -18,7 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** A vow with no end date shows when it started and what's recorded, never an amount or end. */
+/** A vow with no end date shows when it started and what's recorded, and an amount only when it sets one. */
 @RunWith(RobolectricTestRunner::class)
 class OpenVowViewsTest {
 
@@ -30,7 +30,7 @@ class OpenVowViewsTest {
         id = 1, type = PracticeType.BAIHUA, name = "白话", total = 100, done = 30, startDate = start, endDate = null,
         daysLeft = null, checkIn = CheckIn.WEEK, status = VowStatus.ACTIVE,
         current = CurrentPeriod(start.plusDays(21), start.plusDays(27), amount = null, progress = 12, met = false),
-        latestTotal = 100, latestCarriedOver = 0, latestEndDate = null, anchor = Anchor.START,
+        latestTotal = 100, latestCarriedOver = 0, latestEndDate = null, latestPeriodAmount = null, anchor = Anchor.START,
     )
 
     @Test fun `the card shows the start and the period's count`() {
@@ -58,5 +58,29 @@ class OpenVowViewsTest {
         compose.onNodeWithText("不设期限").assertExists()
         compose.onNodeWithText("每周").assertExists()
         compose.onNodeWithText("不设每期数量，记录到总数即圆满。").assertExists()
+    }
+
+    @Test fun `with an amount per period the card shows the period's progress against it`() {
+        val withAmount = open.copy(current = open.current!!.copy(amount = 20), latestPeriodAmount = 20)
+        compose.setContent { AppTheme { VowCard(withAmount, onClick = {}, onExtend = {}, onClose = {}) } }
+        compose.onNodeWithText("本周 12 / 20 篇").assertExists()
+    }
+
+    @Test fun `with an amount per period a period shows it, ticked when met`() {
+        val period = VowPeriodView(start, start.plusDays(6), amount = 20, progress = 20, state = PeriodState.PAST)
+        compose.setContent { AppTheme { VowPeriodRow(period, CheckIn.WEEK, first = true, last = true) } }
+        compose.onNodeWithText("20 / 20 ✓").assertExists()
+    }
+
+    @Test fun `the confirm page shows a fixed amount per period`() {
+        val form = VowForm(
+            mode = VowSheetMode.CREATE, vowId = null, today = start, type = PracticeType.BAIHUA, name = "",
+            totalText = "100", start = start, deadlineChoice = DeadlineChoice.DURATION, durationText = "",
+            durationUnit = DurationUnit.MONTH, endDate = start, checkIn = CheckIn.WEEK, countFrom = start,
+            hasDeadline = false, periodAmountText = "20", step = VowSheetStep.CONFIRM,
+        )
+        compose.setContent { AppTheme { androidx.compose.foundation.layout.Column { VowConfirm(form, onBack = {}, onCommit = {}) } } }
+        compose.onNodeWithText("每周 20 篇").assertExists()
+        compose.onNodeWithText("每期固定数量，记录到总数即圆满。").assertExists()
     }
 }

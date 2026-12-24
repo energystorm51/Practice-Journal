@@ -54,6 +54,15 @@ internal fun VowConfirm(form: VowForm, onBack: () -> Unit, onCommit: () -> Unit)
                 style = AppTheme.type.body,
                 color = AppTheme.colors.textPrimary,
             )
+            // A vow with no end date shows its fixed amount per period in the same place, if it sets one.
+            val openAmount = form.periodAmount.takeIf { estimate == null }
+            if (openAmount != null) {
+                Text(
+                    stringResource(R.string.vows_confirm_planned, every, openAmount, unit),
+                    style = AppTheme.type.displayMonth,
+                    color = AppTheme.colors.textPrimary,
+                )
+            }
             if (estimate != null) {
                 Text(
                     stringResource(R.string.vows_confirm_planned, every, estimate.planned, unit),
@@ -95,7 +104,12 @@ internal fun VowConfirm(form: VowForm, onBack: () -> Unit, onCommit: () -> Unit)
         }
     }
 
-    Caption(stringResource(if (estimate != null) R.string.vows_confirm_note else R.string.vows_confirm_note_open))
+    val note = when {
+        estimate != null -> R.string.vows_confirm_note
+        form.periodAmount != null -> R.string.vows_confirm_note_open_amount
+        else -> R.string.vows_confirm_note_open
+    }
+    Caption(stringResource(note))
 
     Button(onClick = onCommit, enabled = form.canSave, shape = AppTheme.shapes.pill, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.vows_commit))

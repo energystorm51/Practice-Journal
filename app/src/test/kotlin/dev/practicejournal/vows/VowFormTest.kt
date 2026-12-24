@@ -56,4 +56,14 @@ class VowFormTest {
         assertEquals(null, open.estimateInput)
         assertEquals(true, open.canGoNext)
     }
+
+    @Test fun `an amount per period typed wrong is marked, blank isn't`() {
+        val open = form.copy(totalText = "100", hasDeadline = false)
+        assertEquals(
+            setOf(VowProblem.PERIOD_AMOUNT_INVALID),
+            open.copy(periodAmountText = "0", problems = setOf(VowProblem.PERIOD_AMOUNT_INVALID)).shownProblems,
+        )
+        assertEquals(20, open.copy(periodAmountText = " 20 ").periodAmount)
+        assertEquals(null, open.periodAmount)
+    }
 }

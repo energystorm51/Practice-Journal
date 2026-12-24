@@ -72,6 +72,7 @@ class VowSheetState(
             checkIn = vow.checkIn, countFrom = vow.startDate, opening = opening,
             carriedText = vow.latestCarriedOver.takeIf { it > 0 }?.toString().orEmpty(),
             hasDeadline = !vow.openEnded,
+            periodAmountText = vow.latestPeriodAmount?.toString().orEmpty(),
         )
     }
 
@@ -112,6 +113,7 @@ class VowSheetState(
     /** 设定期限: only while making a vow; whether it has an end date can't change afterwards. */
     fun onHasDeadlineChange(on: Boolean) = change { if (it.mode == VowSheetMode.CREATE) it.copy(hasDeadline = on) else it }
     fun onCarriedChange(text: String) = change { it.copy(carriedText = text) }
+    fun onPeriodAmountChange(text: String) = change { it.copy(periodAmountText = text) }
     fun onStartChange(date: LocalDate) = change { it.copy(start = date, countFrom = date) }
     fun onDeadlineChoice(choice: DeadlineChoice) = change { it.copy(deadlineChoice = choice) }
     fun onDurationChange(text: String) = change { it.copy(durationText = text) }
@@ -131,10 +133,12 @@ class VowSheetState(
             val problems = when (saving.mode) {
                 VowSheetMode.CREATE -> vows.create(
                     saving.type, saving.name, saving.totalText, saving.start, saving.deadline, saving.checkIn,
-                    saving.carriedText,
+                    saving.carriedText, saving.periodAmountText,
                 )
-                VowSheetMode.EDIT ->
-                    vows.edit(saving.vowId!!, saving.name, saving.totalText, saving.carriedText, saving.deadline)
+                VowSheetMode.EDIT -> vows.edit(
+                    saving.vowId!!, saving.name, saving.totalText, saving.carriedText, saving.deadline,
+                    saving.periodAmountText,
+                )
                 VowSheetMode.EXTEND -> vows.extend(saving.vowId!!, requireNotNull(saving.deadline))
             }
             current.update { now ->
@@ -162,6 +166,9 @@ class VowSheetState(
         val checkedType = if (extending) PracticeType.NIANJING else type
         val checkedName = if (extending) "" else name
         val checkedCarried = if (extending) "" else carriedText
-        return copy(problems = vows.problems(checkedType, checkedName, totalText, checkedCarried, countFrom, deadline))
+        val checkedAmount = if (extending) "" else periodAmountText
+        return copy(
+            problems = vows.problems(checkedType, checkedName, totalText, checkedCarried, countFrom, deadline, checkedAmount),
+        )
     }
 }

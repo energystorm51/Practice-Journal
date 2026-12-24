@@ -36,4 +36,9 @@ class VowDayTest {
         assertEquals(5, typed.periodProgress)
         assertFalse(typed.met)
     }
+
+    @Test fun `only a row with no amount just records`() {
+        assertTrue(row(false).copy(amount = null).recordsOnly)
+        assertFalse(row(false).recordsOnly)
+    }
 }

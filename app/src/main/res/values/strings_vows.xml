@@ -54,6 +54,9 @@
     <string name="vows_field_start">开始</string>
     <string name="vows_field_deadline">期限</string>
     <string name="vows_field_has_deadline">设定期限</string>
+    <!-- A vow with no end date's optional fixed amount per check-in period, and its hint: 每周数量（可选）. Check-in. -->
+    <string name="vows_field_period_amount">每期数量</string>
+    <string name="vows_field_period_amount_hint">%1$s数量（可选）</string>
     <string name="vows_field_check_in">检查周期</string>
     <!-- A date that is today: 2026-12-23（今天）. Date. -->
     <string name="vows_date_today">%1$s（今天）</string>
@@ -80,6 +83,7 @@
     <string name="vows_field_name_required_hint">必填</string>
     <string name="vows_problem_total_invalid">请输入 %1$d 到 %2$d 之间的整数</string>
     <string name="vows_problem_carried">已完成须少于总数</string>
+    <string name="vows_problem_period_amount">每期数量须在 1 到总数减已完成之间</string>
     <string name="vows_problem_duration_invalid">请输入 %1$d 到 %2$d 之间的整数</string>
     <string name="vows_problem_end_before_start">截止日期不能早于开始日期</string>
     <!-- Extending: the new end date has to come after the current one. Current end date. -->
@@ -105,6 +109,7 @@
     <string name="vows_confirm_note">每期的数量会随进度调整：落后时增加，超前时减少。</string>
     <string name="vows_confirm_no_deadline">不设期限</string>
     <string name="vows_confirm_note_open">不设每期数量，记录到总数即圆满。</string>
+    <string name="vows_confirm_note_open_amount">每期固定数量，记录到总数即圆满。</string>
     <string name="vows_commit">许愿</string>
 
     <!-- A vow's page. -->

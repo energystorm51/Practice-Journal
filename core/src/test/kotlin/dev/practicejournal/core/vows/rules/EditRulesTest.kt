@@ -118,4 +118,26 @@ class EditRulesTest {
             newTerms(open, met, d("2027-01-13"), 200, null, Anchor.START, carriedOver = 5),
         )
     }
+
+    @Test fun `a change to a vow with no end date waits for the next period once its amount is met`() {
+        val open = vow.copy(terms = listOf(VowTerms(d("2027-01-04"), d("2027-01-04"), 100, null, Anchor.START, periodAmount = 20)))
+        val met = mapOf(d("2027-01-12") to 20)
+        assertEquals(
+            VowTerms(d("2027-01-18"), d("2027-01-18"), 100, null, Anchor.START, periodAmount = 30),
+            newTerms(open, met, d("2027-01-13"), 100, null, Anchor.START, carriedOver = 0, periodAmount = 30),
+        )
+        val short = mapOf(d("2027-01-12") to 19)
+        assertEquals(
+            VowTerms(d("2027-01-11"), d("2027-01-18"), 100, null, Anchor.START, periodAmount = null),
+            newTerms(open, short, d("2027-01-13"), 100, null, Anchor.START, carriedOver = 0, periodAmount = null),
+        )
+    }
+
+    @Test fun `an amount added to a vow with no end date applies to the current period`() {
+        val open = vow.copy(terms = listOf(VowTerms(d("2027-01-04"), d("2027-01-04"), 100, null, Anchor.START)))
+        assertEquals(
+            VowTerms(d("2027-01-11"), d("2027-01-18"), 100, null, Anchor.START, periodAmount = 10),
+            newTerms(open, mapOf(d("2027-01-12") to 90), d("2027-01-13"), 100, null, Anchor.START, carriedOver = 0, periodAmount = 10),
+        )
+    }
 }

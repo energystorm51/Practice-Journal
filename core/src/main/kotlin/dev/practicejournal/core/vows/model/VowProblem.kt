@@ -12,4 +12,7 @@ enum class VowProblem {
     CARRIED_INVALID,
     DURATION_INVALID,
     END_BEFORE_START,
+
+    /** A vow with no end date's amount per period isn't a whole number from 1 to the total less 已完成. */
+    PERIOD_AMOUNT_INVALID,
 }

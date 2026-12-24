@@ -20,9 +20,10 @@ data class VowSummary(
     val latestTotal: Int,
     val latestCarriedOver: Int,
     val latestEndDate: LocalDate?,
+    val latestPeriodAmount: Int?, // a vow with no end date's fixed amount per period; null when none is set
     val anchor: Anchor,
 ) {
-    /** Made with no end date: no amounts, never expires, and completes when 累计 reaches the total. */
+    /** Made with no end date: never expires, and completes when 累计 reaches the total. */
     val openEnded: Boolean get() = endDate == null
 }
 
@@ -30,7 +31,7 @@ data class VowSummary(
 data class CurrentPeriod(
     val start: LocalDate,
     val end: LocalDate,
-    val amount: Int?, // null for a vow with no end date, which asks for no amount
+    val amount: Int?, // null for a vow with no end date and no amount set
     val progress: Int, // recorded in it through today
     val met: Boolean, // false when there's no amount to meet
 )

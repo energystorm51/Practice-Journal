@@ -83,4 +83,20 @@ class VowInputRulesTest {
             assertEquals(it.name, emptySet<VowProblem>(), vowProblems(it, "", "1000", "", start, year))
         }
     }
+
+    private fun openProblems(amount: String, total: String = "50", carried: String = "") =
+        vowProblems(PracticeType.NIANJING, "", total, carried, start, null, amount)
+
+    @Test fun `a vow with no end date may ask for an amount per period, up to what's left`() {
+        assertEquals("blank is none", emptySet<VowProblem>(), openProblems(" "))
+        assertEquals(emptySet<VowProblem>(), openProblems("40", carried = "10"))
+        listOf("0", "abc", "1.5", "41").forEach {
+            assertEquals(it, setOf(VowProblem.PERIOD_AMOUNT_INVALID), openProblems(it, carried = "10"))
+        }
+        assertEquals(null, parsePeriodAmount(""))
+        assertEquals(20, parsePeriodAmount(" 20 "))
+    }
+
+    @Test fun `a vow with an end date ignores the amount per period`() =
+        assertEquals(emptySet<VowProblem>(), vowProblems(PracticeType.NIANJING, "", "50", "", start, year, "abc"))
 }

@@ -201,7 +201,7 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
         }
     }
 
-    if (form.hasDeadline) DeadlineSection(form, problems, sheet)
+    if (form.hasDeadline) DeadlineSection(form, problems, sheet) else if (!extending) PeriodAmountField(form, problems, sheet)
 
     if (!extending) {
         Section(stringResource(R.string.vows_field_check_in)) {
@@ -306,6 +306,26 @@ private fun DeadlineSection(form: VowForm, problems: Set<VowProblem>, sheet: Vow
         }
         form.shownEstimate?.let { Caption(stringResource(R.string.vows_until, dateNumeric(it.endDate))) }
     }
+}
+
+/** 每期数量: optional for a vow with no end date, a fixed amount each check-in period. */
+@Composable
+private fun PeriodAmountField(form: VowForm, problems: Set<VowProblem>, sheet: VowSheetState) {
+    val wrong = VowProblem.PERIOD_AMOUNT_INVALID in problems
+    OutlinedTextField(
+        value = form.periodAmountText,
+        onValueChange = sheet::onPeriodAmountChange,
+        enabled = !form.saving,
+        label = { Text(stringResource(R.string.vows_field_period_amount)) },
+        placeholder = { Text(stringResource(R.string.vows_field_period_amount_hint, stringResource(form.checkIn.everyRes))) },
+        suffix = { Text(stringResource(form.type.unitRes)) },
+        singleLine = true,
+        isError = wrong,
+        supportingText = problemText(wrong) { stringResource(R.string.vows_problem_period_amount) },
+        colors = outlinedFieldColors(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 /** 天 / 周 / 月 / 年, picked from a menu. */

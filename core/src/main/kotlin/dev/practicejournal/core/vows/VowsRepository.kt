@@ -31,6 +31,7 @@ import dev.practicejournal.core.vows.rules.estimate as estimateOf
 import dev.practicejournal.core.vows.rules.isEnhanced
 import dev.practicejournal.core.vows.rules.newTerms
 import dev.practicejournal.core.vows.rules.parseCarried
+import dev.practicejournal.core.vows.rules.parsePeriodAmount
 import dev.practicejournal.core.vows.rules.parseTotal
 import dev.practicejournal.core.vows.rules.parseVowCount
 import dev.practicejournal.core.vows.rules.periodProgress
@@ -101,18 +102,21 @@ class VowsRepository internal constructor(
         VowDay(rows, isEnhancedDay(day.status == DayStatus.LOTUS, rows))
     }.flowOn(workContext)
 
-    /** The days of [month] that were lotus days and kept every vow with an end date too. */
+    /** The days of [month] that were lotus days and kept every vow that asks for an amount too. */
     fun enhancedDays(month: YearMonth): Flow<Set<LocalDate>> = combine(vows, days.month(month)) { vows, view ->
         val lotusDays = view.days.filter { it.status == DayStatus.LOTUS }.map { it.date }
         if (lotusDays.isEmpty() || vows.isEmpty()) return@combine emptySet()
         val from = lotusDays.min()
         val through = lotusDays.max()
-        // Only vows active somewhere in those days are worked out, each one's amounts once for the
-        // whole month. Vows with no end date ask for nothing, so they never count towards the rays.
-        val inMonth = vows.filter { !it.openEnded && it.isActiveDuring(from, through) }
-        val amountsByVow = inMonth.associateWith { amounts(it.vow, it.counts, through) }
+        // Only vows active somewhere in those days are worked out, each dated one's amounts once
+        // for the whole month. A vow with no end date counts only on days its period asks for an
+        // amount; with none it never counts towards the rays.
+        val inMonth = vows.filter { it.isActiveDuring(from, through) }
+        val amountsByVow = inMonth.filterNot { it.openEnded }.associateWith { amounts(it.vow, it.counts, through) }
         lotusDays.filterTo(mutableSetOf()) { date ->
-            val met = inMonth.filter { it.isActiveOn(date) }.map { metOn(amountsByVow.getValue(it), it.counts, date) }
+            val met = inMonth.filter { it.isActiveOn(date) }.mapNotNull { work ->
+                if (work.openEnded) work.openMetOn(date) else metOn(amountsByVow.getValue(work), work.counts, date)
+            }
             isEnhanced(lotus = true, met)
         }
     }.flowOn(workContext)
@@ -126,7 +130,8 @@ class VowsRepository internal constructor(
 
     /**
      * What stops a vow of [type] from being saved; empty when it can be. [carriedText] is 已完成,
-     * blank for 0. A 其他 vow needs a name.
+     * blank for 0. A 其他 vow needs a name. [periodAmountText] is a vow with no end date's fixed
+     * amount per period, blank for none.
      */
     fun problems(
         type: PracticeType,
@@ -135,7 +140,8 @@ class VowsRepository internal constructor(
         carriedText: String,
         start: LocalDate,
         deadline: Deadline?,
-    ): Set<VowProblem> = vowProblems(type, name, totalText, carriedText, start, deadline)
+        periodAmountText: String = "",
+    ): Set<VowProblem> = vowProblems(type, name, totalText, carriedText, start, deadline, periodAmountText)
 
     /** What a new vow would ask for, sharing what's left after 已完成, or null while what's typed can't be saved. */
     suspend fun estimate(
@@ -155,8 +161,9 @@ class VowsRepository internal constructor(
 
     /**
      * Makes a vow, last in the order. [carriedText] is 已完成, what was done before, such as on
-     * paper: blank for 0. A null [deadline] makes a vow with no end date: no amounts, and it
-     * completes when 累计 reaches the total. Returns its problems instead if it can't be saved.
+     * paper: blank for 0. A null [deadline] makes a vow with no end date, which completes when 累计
+     * reaches the total: it asks each period for [periodAmountText], or for nothing when that's
+     * blank. Returns its problems instead if it can't be saved.
      */
     suspend fun create(
         type: PracticeType,
@@ -166,8 +173,9 @@ class VowsRepository internal constructor(
         deadline: Deadline?,
         checkIn: CheckIn,
         carriedText: String = "",
+        periodAmountText: String = "",
     ): Set<VowProblem> {
-        val problems = vowProblems(type, name, totalText, carriedText, start, deadline)
+        val problems = vowProblems(type, name, totalText, carriedText, start, deadline, periodAmountText)
         if (problems.isNotEmpty()) return problems
         vowDao.insertVowWithTerms(
             VowEntity(type = type, name = name.cleanName(), startDate = start, checkIn = checkIn, sortOrder = 0),
@@ -175,6 +183,7 @@ class VowsRepository internal constructor(
                 0, start, start, parseTotal(totalText)!!, deadline?.let { endDateOf(start, it) },
                 deadline?.let(::anchorOf) ?: Anchor.START,
                 parseCarried(carriedText)!!,
+                if (deadline == null) parsePeriodAmount(periodAmountText) else null,
             ),
         )
         return problems
@@ -185,20 +194,32 @@ class VowsRepository internal constructor(
      * from the current period, or from the next if that one is met, and past periods keep their
      * amounts. A duration counts from the vow's start. Whether it has an end date is fixed when
      * it's made: a vow with no end date ignores [deadline], and a null one keeps a dated vow's
-     * end. A completed or closed vow is left as it is.
+     * end. Only a vow with no end date takes [periodAmountText], its amount per period, blank for
+     * none, which changes like the total. A completed or closed vow is left as it is.
      */
-    suspend fun edit(id: Long, name: String, totalText: String, carriedText: String, deadline: Deadline?): Set<VowProblem> {
+    suspend fun edit(
+        id: Long,
+        name: String,
+        totalText: String,
+        carriedText: String,
+        deadline: Deadline?,
+        periodAmountText: String = "",
+    ): Set<VowProblem> {
         val worked = workNow(id) ?: return emptySet()
         val kept = deadline.takeUnless { worked.openEnded }
-        val problems = vowProblems(worked.vow.type, name, totalText, carriedText, worked.vow.startDate, kept)
+        val amountText = periodAmountText.takeIf { worked.openEnded }.orEmpty()
+        val problems = vowProblems(worked.vow.type, name, totalText, carriedText, worked.vow.startDate, kept, amountText)
         if (problems.isNotEmpty() || worked.isFinished()) return problems
         val total = parseTotal(totalText)!!
         val carried = parseCarried(carriedText)!!
         val latest = worked.vow.terms.last()
         val end = kept?.let { endDateOf(worked.vow.startDate, it) } ?: latest.endDate
         val anchor = kept?.let(::anchorOf) ?: latest.anchor
-        val terms = if (total != latest.total || carried != latest.carriedOver || end != latest.endDate) {
-            changedTerms(worked, total, carried, end, anchor)
+        val amount = if (worked.openEnded) parsePeriodAmount(amountText) else null
+        val changed = total != latest.total || carried != latest.carriedOver || end != latest.endDate ||
+            amount != latest.periodAmount
+        val terms = if (changed) {
+            changedTerms(worked, total, carried, end, anchor, amount)
         } else {
             null
         }
@@ -292,17 +313,17 @@ class VowsRepository internal constructor(
      */
     suspend fun tick(date: LocalDate, id: Long) {
         val work = vows.first().singleOrNull { it.vow.id == id } ?: return
-        // A vow with no end date asks for no amount, so there's nothing to tick to.
-        if (!work.isEditableOn(date) || work.openEnded) return
+        if (!work.isEditableOn(date)) return
         val ticked = withContext(workContext) {
-            val periodAmount = work.amountOn(date)
+            val (period, amount) = work.periodOn(date)
+            // A vow that asks for no amount has nothing to tick to.
+            amount ?: return@withContext null
             val count = work.counts[date] ?: 0
             when (work.vow.checkIn) {
-                CheckIn.DAY -> maxOf(count, periodAmount.amount)
-                CheckIn.WEEK, CheckIn.MONTH ->
-                    count + maxOf(0, periodAmount.amount - periodProgress(periodAmount.period, work.counts, date))
+                CheckIn.DAY -> maxOf(count, amount)
+                CheckIn.WEEK, CheckIn.MONTH -> count + maxOf(0, amount - periodProgress(period, work.counts, date))
             }
-        }
+        } ?: return
         save(date, mapOf(id to ticked))
     }
 
@@ -333,11 +354,12 @@ class VowsRepository internal constructor(
         carried: Int,
         end: LocalDate?,
         anchor: Anchor,
+        periodAmount: Int? = null,
     ): List<VowTermsEntity> {
         val vow = work.vow
         val today = today.first()
         return withContext(workContext) {
-            withTerms(vow.terms, newTerms(vow, work.counts, today, total, end, anchor, carried)).map { it.toEntity(vow.id) }
+            withTerms(vow.terms, newTerms(vow, work.counts, today, total, end, anchor, carried, periodAmount)).map { it.toEntity(vow.id) }
         }
     }
 

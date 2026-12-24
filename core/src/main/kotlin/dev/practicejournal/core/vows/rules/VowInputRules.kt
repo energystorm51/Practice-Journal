@@ -22,10 +22,15 @@ internal fun parseVowCount(text: String): Int? = if (text.isBlank()) 0 else pars
 /** 已完成, what was done before the vow was recorded here: blank is 0. Below the total is checked apart. */
 internal fun parseCarried(text: String): Int? = if (text.isBlank()) 0 else parseWholeNumber(text, 0..MAX_TOTAL)
 
+/** A fixed amount per period, for a vow with no end date: a whole number from 1, or null when blank or not a number. */
+internal fun parsePeriodAmount(text: String): Int? = parseWholeNumber(text, 1..MAX_TOTAL)
+
 /**
  * What stops a vow from being saved. The name is trimmed first, and is optional except for a
  * 其他 vow, which needs one to say what it is. 已完成 is optional and must be below the total.
- * A null [deadline] is a vow with no end date.
+ * A null [deadline] is a vow with no end date, which may set a fixed amount per period:
+ * [periodAmountText], blank for none, and no more than the total less 已完成. With an end date
+ * it's ignored.
  */
 internal fun vowProblems(
     type: PracticeType,
@@ -34,6 +39,7 @@ internal fun vowProblems(
     carriedText: String,
     start: LocalDate,
     deadline: Deadline?,
+    periodAmountText: String = "",
 ): Set<VowProblem> =
     buildSet {
         val trimmed = name.trim()
@@ -48,6 +54,10 @@ internal fun vowProblems(
                 if (deadline.amount !in 1..MAX_DURATION) add(VowProblem.DURATION_INVALID)
             is Deadline.EndDate ->
                 if (deadline.date < start) add(VowProblem.END_BEFORE_START)
-            null -> Unit // no end date
+            null -> if (periodAmountText.isNotBlank()) {
+                val amount = parsePeriodAmount(periodAmountText)
+                val left = if (total != null && carried != null) total - carried else MAX_TOTAL
+                if (amount == null || amount > left) add(VowProblem.PERIOD_AMOUNT_INVALID)
+            }
         }
     }

@@ -121,12 +121,12 @@ internal fun VowCountRow(
         suffix = row.amount?.takeIf { row.checkIn == CheckIn.DAY }?.let { stringResource(R.string.day_of_target, it, unit) } ?: unit,
         caption = if (row.checkIn == CheckIn.DAY && !row.expired) null else ({ VowCaption(row) }),
         maxDigits = VowCountDigits,
-        checkbox = !row.openEnded,
+        checkbox = !row.recordsOnly,
     )
 }
 
 /**
- * 本周 7 / 10 · 已到期, in small grey type with 已到期 in warning red; just 本周 7 with no end date. A daily row's period is the
+ * 本周 7 / 10 · 已到期, in small grey type with 已到期 in warning red; just 本周 7 when it asks for no amount. A daily row's period is the
  * day itself, so it shows only 已到期, and has no caption at all until then.
  */
 @Composable

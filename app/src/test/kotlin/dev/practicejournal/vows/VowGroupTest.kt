@@ -20,7 +20,7 @@ class VowGroupTest {
     private fun vow(id: Long, type: PracticeType) = VowSummary(
         id = id, type = type, name = null, total = 100, done = 0, startDate = start, endDate = start.plusDays(99),
         daysLeft = 77, checkIn = CheckIn.DAY, status = VowStatus.ACTIVE, current = null, latestTotal = 100,
-        latestCarriedOver = 0, latestEndDate = start.plusDays(99), anchor = Anchor.END,
+        latestCarriedOver = 0, latestEndDate = start.plusDays(99), latestPeriodAmount = null, anchor = Anchor.END,
     )
 
     @Test fun `groups follow the type order and keep the vows' own order inside`() {

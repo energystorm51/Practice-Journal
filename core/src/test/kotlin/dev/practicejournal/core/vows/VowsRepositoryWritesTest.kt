@@ -386,6 +386,69 @@ class VowsRepositoryWritesTest {
         assertEquals(60, summary(id).total)
     }
 
+    @Test fun `a vow with no end date can ask for a fixed amount each period, and be ticked to it`() = runTest {
+        assertEquals(emptySet<VowProblem>(), vows.create(NIANJING, "", "50", date("12-07"), null, CheckIn.WEEK, "10", "15"))
+        val id = db.vowDao().vows().first().single().id
+        assertEquals(listOf<Int?>(15), termsOf(id).map { it.periodAmount })
+        count(id, "12-08", 4)
+
+        val summary = summary(id)
+        assertTrue(summary.openEnded)
+        assertEquals(15, summary.latestPeriodAmount)
+        assertEquals(listOf<Any?>(15, 4, false), summary.current!!.let { listOf(it.amount, it.progress, it.met) })
+        val row = vows.day(date("12-10")).first().rows.single()
+        assertEquals(listOf<Any?>(15, false, false), listOf(row.amount, row.recordsOnly, row.met))
+
+        vows.tick(date("12-10"), id)
+        assertEquals("what the week still needs", 11, countOn(id, "12-10"))
+        assertTrue(vows.day(date("12-10")).first().rows.single().met)
+        assertTrue(summary(id).current!!.met)
+    }
+
+    @Test fun `a vow with no end date asks only for what's left in its last stretch`() = runTest {
+        vows.create(NIANJING, "", "30", date("11-23"), null, CheckIn.WEEK, periodAmountText = "12")
+        val id = db.vowDao().vows().first().single().id
+        count(id, "11-24", 12)
+        count(id, "12-01", 12)
+        val periods = vows.detail(id).first()!!.periods
+        assertEquals(listOf<Int?>(12, 12, 6), periods.map { it.amount })
+        assertEquals(listOf(12, 12, 0), periods.map { it.progress })
+        assertEquals(listOf(PAST, PAST, CURRENT), periods.map { it.state })
+    }
+
+    @Test fun `an amount per period can't be more than what's left to record`() = runTest {
+        assertEquals(
+            setOf(VowProblem.PERIOD_AMOUNT_INVALID),
+            vows.create(NIANJING, "", "50", date("12-07"), null, CheckIn.WEEK, "10", "41"),
+        )
+        assertEquals(setOf(VowProblem.PERIOD_AMOUNT_INVALID), vows.problems(NIANJING, "", "50", "10", date("12-07"), null, "0"))
+        assertEquals(emptyList<Any>(), db.vowDao().vows().first())
+    }
+
+    @Test fun `changing the amount per period waits for the next period once this one is met`() = runTest {
+        vows.create(NIANJING, "", "50", date("12-07"), null, CheckIn.WEEK, periodAmountText = "15")
+        val id = db.vowDao().vows().first().single().id
+        count(id, "12-08", 15)
+
+        assertEquals(emptySet<VowProblem>(), vows.edit(id, "", "50", "", null, "20"))
+        assertEquals(listOf<Int?>(15, 20), termsOf(id).map { it.periodAmount })
+        assertEquals(listOf(date("12-07"), date("12-14")), termsOf(id).map { it.effectiveFrom })
+        assertEquals(15, summary(id).current!!.amount)
+        assertEquals(20, summary(id).latestPeriodAmount)
+
+        vows.edit(id, "", "50", "", null, "")
+        assertEquals("cleared, in place of the waiting change", listOf<Int?>(15, null), termsOf(id).map { it.periodAmount })
+        assertNull(summary(id).latestPeriodAmount)
+    }
+
+    @Test fun `an amount added to a vow with no end date applies to this period`() = runTest {
+        vows.create(NIANJING, "", "50", date("12-07"), null, CheckIn.WEEK)
+        val id = db.vowDao().vows().first().single().id
+        count(id, "12-08", 30)
+        vows.edit(id, "", "50", "", null, "10")
+        assertEquals(listOf<Any?>(10, true), summary(id).current!!.let { listOf(it.amount, it.met) })
+    }
+
     @Test fun `a vow can start with 已完成 carried over, counted in what's done`() = runTest {
         assertEquals(
             setOf(VowProblem.CARRIED_INVALID),

@@ -242,6 +242,36 @@ class VowSheetStateTest {
         assertEquals(listOf<Any?>(120, true), listOf(edited.total, edited.openEnded))
     }
 
+    @Test fun `a vow with no end date can be made with an amount per period`() = withSheet { sheet ->
+        sheet.openCreate()
+        sheet.opened()
+        sheet.onTotalChange("100")
+        sheet.onCarriedChange("10")
+        sheet.onHasDeadlineChange(false)
+        sheet.onPeriodAmountChange("91")
+        advanceUntilIdle()
+        assertEquals(setOf(VowProblem.PERIOD_AMOUNT_INVALID), sheet.form.value!!.shownProblems)
+        assertFalse(sheet.form.value!!.canGoNext)
+
+        sheet.onPeriodAmountChange("20")
+        advanceUntilIdle()
+        assertTrue(sheet.form.value!!.canGoNext)
+        sheet.onNext()
+        sheet.onSave()
+        advanceUntilIdle()
+        assertEquals(20, vows.list.first().active.single().latestPeriodAmount)
+    }
+
+    @Test fun `editing a vow with no end date starts from its amount per period, and can change it`() = withSheet { sheet ->
+        vows.create(PracticeType.BAIHUA, "", "100", today.minusDays(5), null, CheckIn.WEEK, periodAmountText = "15")
+        sheet.openEdit(vows.list.first().active.single())
+        assertEquals("15", sheet.opened().periodAmountText)
+        sheet.onPeriodAmountChange("")
+        sheet.onSave()
+        advanceUntilIdle()
+        assertNull(vows.list.first().active.single().latestPeriodAmount)
+    }
+
     @Test fun `editing starts from the latest total and end date`() = withSheet { sheet ->
         val vow = savedVow()
         sheet.openEdit(vow)

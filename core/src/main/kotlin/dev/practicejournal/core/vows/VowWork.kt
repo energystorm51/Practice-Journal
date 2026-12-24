@@ -18,6 +18,7 @@ import dev.practicejournal.core.vows.rules.completionDay
 import dev.practicejournal.core.vows.rules.isActiveDuring
 import dev.practicejournal.core.vows.rules.isActiveOn
 import dev.practicejournal.core.vows.rules.isMet
+import dev.practicejournal.core.vows.rules.openAmount
 import dev.practicejournal.core.vows.rules.openPeriodOn
 import dev.practicejournal.core.vows.rules.openPeriodsThrough
 import dev.practicejournal.core.vows.rules.periodProgress
@@ -68,13 +69,22 @@ internal class VowWork(val vow: VowFacts, val counts: Map<LocalDate, Int>) {
     /** The period holding [date] and what it asks for; [date] must be on or after the start. Dated vows only. */
     fun amountOn(date: LocalDate): PeriodAmount = amountOn(amounts(vow, counts, date), date)
 
-    /** The period holding [date] and what it asks for: no amount with no end date. */
-    private fun periodOn(date: LocalDate): Pair<Period, Int?> =
+    /**
+     * The period holding [date] and what it asks for; [date] must be on or after the start. A vow
+     * with no end date asks for its fixed amount per period, or nothing when none is set.
+     */
+    fun periodOn(date: LocalDate): Pair<Period, Int?> =
         if (openEnded) {
-            openPeriodOn(vow.checkIn, vow.startDate, date) to null
+            openPeriodOn(vow.checkIn, vow.startDate, date).let { it to openAmount(vow, counts, it) }
         } else {
             amountOn(date).let { it.period to it.amount }
         }
+
+    /** Whether a vow with no end date met its period's amount by [date]; null when it asks for none. */
+    fun openMetOn(date: LocalDate): Boolean? {
+        val (period, amount) = periodOn(date)
+        return amount?.let { isMet(it, periodProgress(period, counts, date)) }
+    }
 
     /** The last day it was kept, once it's finished. */
     private fun lastDay(status: VowStatus): LocalDate? = when (status) {
@@ -113,6 +123,7 @@ internal class VowWork(val vow: VowFacts, val counts: Map<LocalDate, Int>) {
             latestTotal = latest.total,
             latestCarriedOver = latest.carriedOver,
             latestEndDate = latest.endDate,
+            latestPeriodAmount = latest.periodAmount,
             anchor = latest.anchor,
         )
     }
@@ -124,7 +135,7 @@ internal class VowWork(val vow: VowFacts, val counts: Map<LocalDate, Int>) {
             val through = lastDay ?: today
             openPeriodsThrough(vow.checkIn, vow.startDate, through).map { period ->
                 val state = if (lastDay == null && period.end >= today) PeriodState.CURRENT else PeriodState.PAST
-                view(PeriodView(period, null), minOf(period.end, through), state)
+                view(PeriodView(period, openAmount(vow, counts, period)), minOf(period.end, through), state)
             }
         } else if (lastDay != null) {
             // A finished vow shows its periods through the last day it was kept, all past.
@@ -163,7 +174,7 @@ internal class VowWork(val vow: VowFacts, val counts: Map<LocalDate, Int>) {
         )
     }
 
-    /** A period and its amount, which a vow with no end date doesn't have. */
+    /** A period and its amount, which a vow with no end date may not have. */
     private data class PeriodView(val period: Period, val amount: Int?)
 
     private fun view(periodView: PeriodView, through: LocalDate, state: PeriodState): VowPeriodView {

@@ -6,7 +6,7 @@ import dev.practicejournal.core.vows.rules.isMet
 
 /**
  * The vows to keep on one day, in the order set. [enhanced] is true on a lotus day that also
- * kept every one of them that has an end date.
+ * kept every one of them that asks for an amount.
  */
 data class VowDay(val rows: List<VowRow>, val enhanced: Boolean)
 
@@ -17,15 +17,15 @@ data class VowRow(
     val name: String?,
     val checkIn: CheckIn,
     val count: Int, // recorded that day
-    val amount: Int?, // what the period holding that day asks for; null with no end date
+    val amount: Int?, // what the period holding that day asks for; null for a vow with no end date and no amount set
     val periodProgress: Int, // recorded in that period through that day
     val met: Boolean, // false when there's no amount to meet
     val done: Int, // 已完成 carried over, plus everything recorded through that day
     val total: Int, // the total in force that day
     val expired: Boolean, // the day is after the plan's end
 ) {
-    /** A vow with no end date: just a count, with nothing asked of the period. */
-    val openEnded: Boolean get() = amount == null
+    /** Nothing asked of the period, as with a vow with no end date and no amount set: just a count. */
+    val recordsOnly: Boolean get() = amount == null
 }
 
 /**
@@ -42,8 +42,8 @@ fun VowRow.withCount(count: Int): VowRow {
 
 /**
  * Whether a day is enhanced: a [lotus] day on which every vow in [rows], the vows active that
- * day, is met. Vows with no end date ask for nothing, so they never count, either way. Works the
+ * day, is met. Vows that ask for no amount never count, either way. Works the
  * same on rows previewed with [withCount] before they're saved.
  */
 fun isEnhancedDay(lotus: Boolean, rows: List<VowRow>): Boolean =
-    isEnhanced(lotus, rows.filterNot { it.openEnded }.map { it.met })
+    isEnhanced(lotus, rows.filterNot { it.recordsOnly }.map { it.met })
