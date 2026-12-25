@@ -109,6 +109,32 @@ class VowDetailPagesTest {
         compose.onAllNodesWithText("每期").fetchSemanticsNodes().single()
     }
 
+    private fun showActions(deadline: Deadline?, checkIn: CheckIn?) {
+        runTest(dispatcher) {
+            repositories.vows.create(PracticeType.BAIHUA, "", "100", today.minusDays(3), deadline, checkIn)
+        }
+        val model = VowDetailViewModel(1L, repositories.vows, flowOf(today)).also { viewModel = it }
+        compose.setContent { AppTheme { VowDetailScreen(onBack = {}, viewModel = model) } }
+        compose.waitUntil(5_000) {
+            dispatcher.scheduler.advanceUntilIdle()
+            model.state.value.detail != null
+        }
+        settle()
+        pageText("结束许愿")
+        pageText("删除许愿")
+    }
+
+    @Test fun `a vow with no end date and no check-in can still be closed or deleted`() {
+        showActions(deadline = null, checkIn = null)
+        compose.onNodeWithText("每期").assertDoesNotExist()
+    }
+
+    @Test fun `a vow with no end date and a check-in can be closed or deleted`() =
+        showActions(deadline = null, checkIn = CheckIn.WEEK)
+
+    @Test fun `a dated vow can be closed or deleted`() =
+        showActions(deadline = Deadline.EndDate(today.plusDays(30)), checkIn = CheckIn.WEEK)
+
     @Test fun `删除许愿 asks first, then removes the vow and goes back`() {
         var backs = 0
         runTest(dispatcher) {

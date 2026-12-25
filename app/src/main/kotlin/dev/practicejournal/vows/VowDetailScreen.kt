@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -39,6 +40,7 @@ import dev.practicejournal.components.CircleIconButton
 import dev.practicejournal.components.ReportSheetOpen
 import dev.practicejournal.components.dateNumeric
 import dev.practicejournal.components.unitRes
+import dev.practicejournal.core.vows.model.CheckIn
 import dev.practicejournal.core.vows.model.VowDetail
 import dev.practicejournal.core.vows.model.VowStatus
 import dev.practicejournal.core.vows.model.VowSummary
@@ -78,51 +80,56 @@ fun VowDetailScreen(
         }
         item { SummaryCard(vow) }
         // A vow with no check-in period has no periods, so no 每期 card.
-        val checkIn = vow.checkIn ?: return@LazyColumn
-        item {
-            Text(
-                stringResource(R.string.vows_periods),
-                style = AppTheme.type.label,
-                color = AppTheme.colors.textSecondary,
-                modifier = Modifier.padding(top = AppTheme.spacing.xl, bottom = AppTheme.spacing.s),
-            )
+        vow.checkIn?.let { checkIn ->
+            periodItems(state.periods, checkIn, onPrevious = viewModel::onPreviousPage, onNext = viewModel::onNextPage)
         }
-        val pages = state.periods
-        val footer = pages.count > 1
-        itemsIndexed(pages.shown, key = { _, period -> period.start }) { i, period ->
-            VowPeriodRow(period, checkIn, first = i == 0, last = !footer && i == pages.shown.lastIndex)
-        }
-        if (footer) {
-            item {
-                PageFooter(pages, onPrevious = viewModel::onPreviousPage, onNext = viewModel::onNextPage)
-            }
-        }
-        if (!state.finished) {
-            item {
-                OutlinedButton(
-                    onClick = viewModel::onClose,
-                    shape = AppTheme.shapes.pill,
-                    border = BorderStroke(DividerDefaults.Thickness, AppTheme.colors.warning),
-                    modifier = Modifier.fillMaxWidth().padding(top = AppTheme.spacing.xl),
-                ) {
-                    Text(stringResource(R.string.vows_close), color = AppTheme.colors.warning)
-                }
-            }
-        }
-        // Running or finished, a vow can be deleted with all its records; on a finished vow's page it's the only action.
-        item {
-            TextButton(
-                onClick = viewModel::onDelete,
-                modifier = Modifier.fillMaxWidth().padding(top = if (state.finished) AppTheme.spacing.xl else AppTheme.spacing.s),
-            ) {
-                Text(stringResource(R.string.vows_delete), color = AppTheme.colors.warning)
-            }
-        }
+        // Every vow, whatever its deadline or check-in, can be closed while running and deleted at any time.
+        item { VowActions(finished = state.finished, onClose = viewModel::onClose, onDelete = viewModel::onDelete) }
     }
 
     if (state.confirmClose) CloseVowDialog(onConfirm = viewModel::onCloseConfirm, onDismiss = viewModel::onCloseCancel)
     if (state.confirmDelete) DeleteVowDialog(onConfirm = viewModel::onDeleteConfirm, onDismiss = viewModel::onDeleteCancel)
     VowSheet(state.sheet, sheet)
+}
+
+/** The 每期 heading and card, a page of periods at a time. */
+private fun LazyListScope.periodItems(pages: PeriodPages, checkIn: CheckIn, onPrevious: () -> Unit, onNext: () -> Unit) {
+    item {
+        Text(
+            stringResource(R.string.vows_periods),
+            style = AppTheme.type.label,
+            color = AppTheme.colors.textSecondary,
+            modifier = Modifier.padding(top = AppTheme.spacing.xl, bottom = AppTheme.spacing.s),
+        )
+    }
+    val footer = pages.count > 1
+    itemsIndexed(pages.shown, key = { _, period -> period.start }) { i, period ->
+        VowPeriodRow(period, checkIn, first = i == 0, last = !footer && i == pages.shown.lastIndex)
+    }
+    if (footer) item { PageFooter(pages, onPrevious = onPrevious, onNext = onNext) }
+}
+
+/** 结束许愿 while the vow runs, then 删除许愿, which on a finished vow's page is the only action. */
+@Composable
+private fun VowActions(finished: Boolean, onClose: () -> Unit, onDelete: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(top = AppTheme.spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.s),
+    ) {
+        if (!finished) {
+            OutlinedButton(
+                onClick = onClose,
+                shape = AppTheme.shapes.pill,
+                border = BorderStroke(DividerDefaults.Thickness, AppTheme.colors.warning),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.vows_close), color = AppTheme.colors.warning)
+            }
+        }
+        TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.vows_delete), color = AppTheme.colors.warning)
+        }
+    }
 }
 
 /** The 每期 card's last row while it has more than one page: ‹ page / pages ›. */
