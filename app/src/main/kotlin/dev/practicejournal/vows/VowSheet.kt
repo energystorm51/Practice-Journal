@@ -28,6 +28,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Switch
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.getValue
@@ -51,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import dev.practicejournal.R
+import dev.practicejournal.components.CircleIconButton
 import dev.practicejournal.components.dateNumeric
 import dev.practicejournal.components.nameRes
 import dev.practicejournal.components.unitRes
@@ -70,14 +72,20 @@ import dev.practicejournal.components.vowName
 fun VowSheet(form: VowForm?, sheet: VowSheetState) {
     form ?: return
     val confirming = form.step == VowSheetStep.CONFIRM
+    // Swiping down and tapping beside the sheet do nothing, so a draft isn't lost by accident. It
+    // closes only through ⊗ or Back, and leaves the screen when the form goes, after a save or 离开.
     ModalBottomSheet(
         onDismissRequest = sheet::onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberModalBottomSheetState(
+            skipPartiallyExpanded = true,
+            confirmValueChange = { it != SheetValue.Hidden },
+        ),
         containerColor = AppTheme.colors.surface,
-        // On the confirm page Back returns to the form instead of closing the sheet.
-        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !confirming),
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
     ) {
-        BackHandler(enabled = confirming, onBack = sheet::onBack)
+        // On the confirm page Back returns to the form; on the form it does what ⊗ does.
+        BackHandler(onBack = if (confirming) sheet::onBack else sheet::onClose)
+        if (form.confirmLeave) LeaveDialog(onLeave = sheet::onLeave, onKeepEditing = sheet::onKeepEditing)
         // Each page starts at its top.
         val scroll = key(form.step) { rememberScrollState() }
         Column(
@@ -103,7 +111,20 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
     val problems = form.shownProblems
     val creating = form.mode == VowSheetMode.CREATE
     val extending = form.mode == VowSheetMode.EXTEND
-    Text(stringResource(form.mode.titleRes), style = AppTheme.type.titleDate, color = AppTheme.colors.textPrimary)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        CircleIconButton(
+            R.drawable.ic_close,
+            stringResource(R.string.vows_sheet_close),
+            onClick = sheet::onClose,
+            enabled = editable,
+        )
+        Text(
+            stringResource(form.mode.titleRes),
+            style = AppTheme.type.titleDate,
+            color = AppTheme.colors.textPrimary,
+            modifier = Modifier.padding(start = AppTheme.spacing.s),
+        )
+    }
     if (extending) {
         Caption(stringResource(R.string.vows_extend_current, LocalResources.current.vowName(form.type, form.name.trim().ifEmpty { null }, form.shownTotal ?: 0), dateNumeric(form.countFrom.minusDays(1))))
     }

@@ -6,6 +6,8 @@ import dev.practicejournal.core.vows.model.DurationUnit
 import dev.practicejournal.core.vows.model.VowProblem
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
@@ -65,5 +67,17 @@ class VowFormTest {
         )
         assertEquals(20, open.copy(periodAmountText = " 20 ").periodAmount)
         assertEquals(null, open.periodAmount)
+    }
+
+    @Test fun `a form has edits once anything typed differs from what it opened with`() {
+        val opened = form.opened()
+        assertFalse(opened.hasEdits)
+        assertTrue(opened.copy(totalText = "100").hasEdits)
+        assertTrue(opened.copy(start = today.minusDays(1)).hasEdits)
+        assertTrue(opened.copy(checkIn = CheckIn.WEEK).hasEdits)
+        assertTrue(opened.copy(hasDeadline = false).hasEdits)
+        assertFalse("typed and then put back", opened.copy(totalText = "1").copy(totalText = "").hasEdits)
+        // What's worked out from the typing isn't an edit.
+        assertFalse(opened.copy(problems = emptySet(), completion = today, saving = true).hasEdits)
     }
 }

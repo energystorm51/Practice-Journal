@@ -109,7 +109,7 @@ class VowSheetState(
         // Reading today can suspend: a dismiss or another opening in the meantime wins.
         scope.launch {
             val day = today.first()
-            if (opening == openings && !dismissedSince(opening)) current.value = build(day, opening).checked()
+            if (opening == openings && !dismissedSince(opening)) current.value = build(day, opening).opened().checked()
         }
     }
 
@@ -176,7 +176,27 @@ class VowSheetState(
         }
     }
 
-    fun onDismiss() {
+    /**
+     * Swiping the sheet down or tapping beside it: ignored, so a draft can't be lost by accident.
+     * Only ⊗ or Back close it, through [onClose].
+     */
+    fun onDismiss() = Unit
+
+    /** ⊗ or Back on the form: closes at once with no edits, else asks first. Nothing while saving. */
+    fun onClose() {
+        val form = current.value
+        when {
+            form?.saving == true -> Unit
+            form?.hasEdits == true -> current.value = form.copy(confirmLeave = true)
+            else -> onLeave()
+        }
+    }
+
+    /** 继续编辑: back to the form as it was. */
+    fun onKeepEditing() = current.update { it?.copy(confirmLeave = false) }
+
+    /** 离开: closes the sheet and drops the draft. */
+    fun onLeave() {
         dismissedAt = openings
         current.value = null
     }

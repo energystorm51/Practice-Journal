@@ -44,3 +44,21 @@ internal fun DeleteVowDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         },
     )
 }
+
+/** 现在离开？ ⊗ or Back on a vow sheet with edits asks before dropping them. */
+@Composable
+internal fun LeaveDialog(onLeave: () -> Unit, onKeepEditing: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onKeepEditing,
+        title = { Text(stringResource(R.string.vows_leave_title)) },
+        text = { Text(stringResource(R.string.vows_leave_text), style = AppTheme.type.body) },
+        confirmButton = {
+            TextButton(onClick = onLeave) {
+                Text(stringResource(R.string.vows_leave_confirm), color = AppTheme.colors.warning)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onKeepEditing, colors = textButtonColors()) { Text(stringResource(R.string.vows_leave_cancel)) }
+        },
+    )
+}

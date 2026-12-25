@@ -5,6 +5,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.ComponentDialog
 import dev.practicejournal.core.goals.model.PracticeType
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -133,5 +135,65 @@ class VowSheetBackTest {
         sheet.onDeadlineChoice(DeadlineChoice.END_DATE)
         settle()
         compose.onNodeWithContentDescription("截止日期（必填）", useUnmergedTree = true).assertExists()
+    }
+
+    private fun pressBack() =
+        compose.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+
+    private fun showSheet(): VowSheetState {
+        val sheet = VowSheetState(repositories.vows, flowOf(today), scope)
+        compose.setContent {
+            AppTheme {
+                val form by sheet.form.collectAsStateWithLifecycle()
+                VowSheet(form, sheet)
+            }
+        }
+        sheet.openCreate()
+        settle()
+        return sheet
+    }
+
+    @Test fun `⊗ on an untouched form closes it`() {
+        val sheet = showSheet()
+        compose.onNodeWithContentDescription("关闭").performClick()
+        settle()
+        assertNull(sheet.form.value)
+    }
+
+    @Test fun `⊗ with edits asks first, and 继续编辑 keeps the draft`() {
+        val sheet = showSheet()
+        sheet.onTotalChange("100")
+        settle()
+        compose.onNodeWithContentDescription("关闭").performClick()
+        settle()
+        compose.onNodeWithText("离开后，所有修改都会丢失。").assertExists()
+        compose.onNodeWithText("继续编辑").performClick()
+        settle()
+        compose.onNodeWithText("离开后，所有修改都会丢失。").assertDoesNotExist()
+        assertEquals("100", sheet.form.value!!.totalText)
+
+        compose.onNodeWithContentDescription("关闭").performClick()
+        settle()
+        compose.onNodeWithText("离开").performClick()
+        settle()
+        assertNull(sheet.form.value)
+    }
+
+    @Test fun `back on the form does what ⊗ does`() {
+        val sheet = showSheet()
+        // The sheet's own window; the leave dialog opens a later one.
+        val sheetWindow = ShadowDialog.getLatestDialog() as ComponentDialog
+        sheet.onTotalChange("100")
+        settle()
+        pressBack()
+        settle()
+        assertTrue(sheet.form.value!!.confirmLeave)
+
+        sheet.onKeepEditing()
+        sheet.onTotalChange("")
+        settle()
+        compose.runOnUiThread { sheetWindow.onBackPressedDispatcher.onBackPressed() }
+        settle()
+        assertNull(sheet.form.value)
     }
 }

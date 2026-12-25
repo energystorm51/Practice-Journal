@@ -36,6 +36,22 @@ data class CompletionInput(
     val periodAmountText: String,
 )
 
+/** Everything the user can type or pick on the form, to tell whether anything has changed since it opened. */
+data class VowDraft(
+    val type: PracticeType,
+    val name: String,
+    val totalText: String,
+    val carriedText: String,
+    val start: LocalDate,
+    val hasDeadline: Boolean,
+    val deadlineChoice: DeadlineChoice,
+    val durationText: String,
+    val durationUnit: DurationUnit,
+    val endDate: LocalDate,
+    val checkIn: CheckIn?,
+    val periodAmountText: String,
+)
+
 /** The vow sheet as typed so far. */
 data class VowForm(
     val mode: VowSheetMode,
@@ -70,7 +86,23 @@ data class VowForm(
     val periodAmountText: String = "",
     /** When a vow with no end date should be complete at its amount per period, as last worked out. */
     val completion: LocalDate? = null,
+    /** What the form held when it opened; see [hasEdits]. */
+    val openedDraft: VowDraft? = null,
+    /** ⊗ or Back was pressed with edits, so it asks before dropping them. */
+    val confirmLeave: Boolean = false,
 ) {
+    val draft: VowDraft
+        get() = VowDraft(
+            type, name, totalText, carriedText, start, hasDeadline, deadlineChoice, durationText, durationUnit,
+            endDate, checkIn, periodAmountText,
+        )
+
+    /** Remembers what it holds now as what it opened with. */
+    fun opened(): VowForm = copy(openedDraft = draft)
+
+    /** Whether anything typed or picked differs from what it opened with, so leaving would lose it. */
+    val hasEdits: Boolean get() = openedDraft != null && draft != openedDraft
+
     /** 已完成 as a number, 0 while blank or not a number. */
     val carried: Int get() = carriedText.trim().toIntOrNull() ?: 0
 

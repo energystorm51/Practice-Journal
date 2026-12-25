@@ -91,7 +91,7 @@ class VowSheetStateTest {
         sheet.readyToCreate()
         sheet.onNext()
         sheet.onSave()
-        sheet.onDismiss()
+        sheet.onLeave()
         sheet.openCreate()
         vows.list.first { it.active.size == 1 }
         val reopened = sheet.form.first { it != null && it.totalText.isEmpty() }!!
@@ -116,13 +116,69 @@ class VowSheetStateTest {
 
     @Test fun `closing the sheet before it has opened keeps it closed`() = withSheet { sheet ->
         sheet.openCreate()
-        sheet.onDismiss()
+        sheet.onClose()
         advanceUntilIdle()
         assertNull(sheet.form.value)
 
         sheet.openCreate()
         advanceUntilIdle()
         assertNotNull("a later opening still opens", sheet.form.value)
+    }
+
+    @Test fun `swiping the sheet down or tapping beside it doesn't close it`() = withSheet { sheet ->
+        sheet.openCreate()
+        sheet.opened()
+        sheet.onTotalChange("100")
+        sheet.onDismiss()
+        advanceUntilIdle()
+        assertEquals("100", sheet.form.value!!.totalText)
+    }
+
+    @Test fun `⊗ closes an untouched form straight away, in every mode`() = withSheet { sheet ->
+        sheet.openCreate()
+        sheet.opened()
+        sheet.onClose()
+        assertNull(sheet.form.value)
+
+        val vow = savedVow()
+        sheet.openEdit(vow)
+        sheet.opened()
+        sheet.onClose()
+        assertNull(sheet.form.value)
+
+        sheet.openExtend(vow)
+        sheet.opened()
+        sheet.onClose()
+        assertNull(sheet.form.value)
+    }
+
+    @Test fun `⊗ with edits asks first, 继续编辑 keeps the draft and 离开 drops it`() = withSheet { sheet ->
+        sheet.openEdit(savedVow())
+        sheet.opened()
+        sheet.onTotalChange("120")
+        sheet.onClose()
+        assertTrue(sheet.form.value!!.confirmLeave)
+
+        sheet.onKeepEditing()
+        assertFalse(sheet.form.value!!.confirmLeave)
+        assertEquals("120", sheet.form.value!!.totalText)
+
+        sheet.onClose()
+        sheet.onLeave()
+        assertNull(sheet.form.value)
+        advanceUntilIdle()
+        assertEquals(100, vows.list.first().active.single().latestTotal)
+    }
+
+    @Test fun `⊗ does nothing while saving`() = withSheet { sheet ->
+        sheet.readyToCreate()
+        sheet.onNext()
+        sheet.onSave()
+        sheet.onClose()
+        assertFalse(sheet.form.value!!.confirmLeave)
+        assertTrue(sheet.form.value!!.saving)
+        advanceUntilIdle()
+        assertEquals(1, vows.list.first().active.size)
     }
 
     @Test fun `of two quick openings, the later one wins`() = withSheet { sheet ->
@@ -322,7 +378,7 @@ class VowSheetStateTest {
     @Test fun `a new vow starts without a deadline, and editing keeps the vow's own`() = withSheet { sheet ->
         sheet.openCreate()
         assertFalse(sheet.opened().hasDeadline)
-        sheet.onDismiss()
+        sheet.onClose()
         sheet.openEdit(savedVow())
         assertTrue(sheet.form.first { it?.mode == VowSheetMode.EDIT }!!.hasDeadline)
     }
