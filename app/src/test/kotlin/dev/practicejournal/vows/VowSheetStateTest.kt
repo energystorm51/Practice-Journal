@@ -3,6 +3,7 @@ package dev.practicejournal.vows
 import dev.practicejournal.core.goals.model.PracticeType
 import dev.practicejournal.core.vows.model.CheckIn
 import dev.practicejournal.core.vows.model.Deadline
+import dev.practicejournal.core.vows.model.DurationUnit
 import dev.practicejournal.core.vows.model.VowProblem
 import dev.practicejournal.core.vows.model.VowSummary
 import java.time.LocalDate
@@ -301,18 +302,56 @@ class VowSheetStateTest {
         assertTrue(made.openEnded)
     }
 
-    @Test fun `whether a vow has an end date stays as it was made`() = withSheet { sheet ->
-        vows.create(PracticeType.BAIHUA, "", "100", today.minusDays(5), null, CheckIn.WEEK)
+    @Test fun `editing can give a vow with no end date a deadline, which needs a check-in period`() = withSheet { sheet ->
+        vows.create(PracticeType.BAIHUA, "", "100", today.minusDays(5), null, null)
         sheet.openEdit(vows.list.first().active.single())
         advanceUntilIdle()
         assertFalse(sheet.form.value!!.hasDeadline)
         sheet.onHasDeadlineChange(true)
-        assertFalse(sheet.form.value!!.hasDeadline)
-        sheet.onTotalChange("120")
+        assertEquals("a deadline starts at 每天, as when making one", CheckIn.DAY, sheet.form.value!!.checkIn)
+        sheet.onCheckInChange(CheckIn.DAY)
+        assertEquals("and keeps one", CheckIn.DAY, sheet.form.value!!.checkIn)
+        sheet.onDeadlineChoice(DeadlineChoice.DURATION)
+        sheet.onDurationChange("30")
+        sheet.onDurationUnitChange(DurationUnit.DAY)
         sheet.onSave()
         advanceUntilIdle()
         val edited = vows.list.first().active.single()
-        assertEquals(listOf<Any?>(120, true), listOf(edited.total, edited.openEnded))
+        assertEquals(listOf<Any?>(false, CheckIn.DAY, today.plusDays(24)), listOf(edited.openEnded, edited.checkIn, edited.endDate))
+    }
+
+    @Test fun `editing can turn a deadline off and drop the check-in period`() = withSheet { sheet ->
+        sheet.openEdit(savedVow())
+        advanceUntilIdle()
+        sheet.onHasDeadlineChange(false)
+        sheet.onCheckInChange(CheckIn.DAY)
+        assertNull(sheet.form.value!!.checkIn)
+        sheet.onSave()
+        advanceUntilIdle()
+        val edited = vows.list.first().active.single()
+        assertEquals(listOf<Any?>(true, null), listOf(edited.openEnded, edited.checkIn))
+    }
+
+    @Test fun `editing changes the check-in period`() = withSheet { sheet ->
+        sheet.openEdit(savedVow())
+        advanceUntilIdle()
+        sheet.onCheckInChange(CheckIn.WEEK)
+        sheet.onSave()
+        advanceUntilIdle()
+        assertEquals(CheckIn.WEEK, vows.list.first().active.single().checkIn)
+    }
+
+    @Test fun `a vow made with a duration opens its edit as one, and saving it untouched changes nothing`() = withSheet { sheet ->
+        vows.create(PracticeType.BAIHUA, "", "100", today.minusDays(5), Deadline.Duration(4, DurationUnit.WEEK), CheckIn.WEEK)
+        vows.tick(today, 1)
+        sheet.openEdit(vows.list.first().active.single())
+        val form = sheet.opened()
+        assertEquals(listOf<Any?>(DeadlineChoice.DURATION, "4", DurationUnit.WEEK), listOf(form.deadlineChoice, form.durationText, form.durationUnit))
+        assertFalse(form.hasEdits)
+        val before = vows.detail(1).first()!!.periods
+        sheet.onSave()
+        advanceUntilIdle()
+        assertEquals(before, vows.detail(1).first()!!.periods)
     }
 
     @Test fun `a vow with no end date can be made with an amount per period`() = withSheet { sheet ->

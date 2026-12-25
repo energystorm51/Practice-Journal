@@ -2,6 +2,7 @@ package dev.practicejournal.core.vows
 
 import dev.practicejournal.core.vows.data.VowEntity
 import dev.practicejournal.core.vows.data.VowTermsEntity
+import dev.practicejournal.core.vows.model.Anchor
 import dev.practicejournal.core.vows.model.CurrentPeriod
 import dev.practicejournal.core.vows.model.Period
 import dev.practicejournal.core.vows.model.PeriodState
@@ -15,6 +16,7 @@ import dev.practicejournal.core.vows.rules.VowFacts
 import dev.practicejournal.core.vows.rules.VowTerms
 import dev.practicejournal.core.vows.rules.amounts
 import dev.practicejournal.core.vows.rules.completionDay
+import dev.practicejournal.core.vows.rules.durationOf
 import dev.practicejournal.core.vows.rules.estimatedCompletion
 import dev.practicejournal.core.vows.rules.isActiveDuring
 import dev.practicejournal.core.vows.rules.isActiveOn
@@ -34,7 +36,7 @@ import java.time.temporal.ChronoUnit
  * completion day are each worked out once, and only when first needed, so building one for
  * every vow costs nothing until it's read.
  */
-internal class VowWork(val vow: VowFacts, storedCounts: Map<LocalDate, Int>) {
+internal class VowWork(val vow: VowFacts, val storedCounts: Map<LocalDate, Int>) {
 
     /**
      * The counts from the start on. A start moved later keeps the earlier counts stored, but they
@@ -134,6 +136,8 @@ internal class VowWork(val vow: VowFacts, storedCounts: Map<LocalDate, Int>) {
             latestPeriodAmount = latest.periodAmount,
             estimatedCompletion = if (status in LISTED) estimatedCompletion(vow, counts, today) else null,
             anchor = latest.anchor,
+            latestDuration = latest.endDate?.takeIf { latest.anchor == Anchor.START && it >= vow.startDate }
+                ?.let { durationOf(vow.startDate, it) },
         )
     }
 

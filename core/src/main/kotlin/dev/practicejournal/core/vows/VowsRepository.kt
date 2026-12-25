@@ -165,7 +165,9 @@ class VowsRepository internal constructor(
     /**
      * When a vow with no end date should be complete if each period gets the [periodAmountText]
      * typed: a new one when [id] is null, or that vow with its records so far and the change typed
-     * into its edit sheet. Null while what's typed can't be saved or sets no amount.
+     * into its edit sheet. Null while what's typed can't be saved or sets no amount. An edit that
+     * would redo the vow's schedule (a dated vow made open, or a new start or check-in period) is
+     * estimated from the start as saving it would make it.
      */
     suspend fun estimatedCompletion(
         id: Long?,
@@ -181,13 +183,14 @@ class VowsRepository internal constructor(
         val carried = parseCarried(carriedText)!!
         val today = today.first()
         val work = id?.let { workNow(it) ?: return null }
-        if (work != null && !work.openEnded) return null
-        if (work == null && checkIn == null) return null
+        if (checkIn == null) return null
+        val redone = work != null && (!work.openEnded || checkIn != work.vow.checkIn || start != work.vow.startDate)
         return withContext(workContext) {
-            if (work == null) {
+            if (work == null || redone) {
                 val terms = VowTerms(start, start, total, null, Anchor.START, carried, amount)
                 val vow = VowFacts(0, PracticeType.NIANJING, null, start, checkIn, 0, null, null, listOf(terms))
-                estimatedCompletionOf(vow, emptyMap(), today)
+                val counts = work?.storedCounts.orEmpty().filterKeys { it >= start }
+                estimatedCompletionOf(vow, counts, today)
             } else {
                 val vow = work.vow
                 val changed = newTerms(vow, work.counts, today, total, null, Anchor.START, carried, amount)
@@ -229,17 +232,16 @@ class VowsRepository internal constructor(
     }
 
     /**
-     * Saves the edit sheet. The name changes in place; a new total, 已完成 or end date applies
-     * from the current period, or from the next if that one is met, and past periods keep their
-     * amounts. A duration counts from the vow's start. Whether it has an end date is fixed when
-     * it's made: a vow with no end date ignores [deadline], and a null one keeps a dated vow's
-     * end. Only a vow with no end date takes [periodAmountText], its amount per period, blank for
-     * none, which changes like the total. A new [type] changes only its type and unit.
+     * Saves the edit sheet. The name changes in place, and a new [type] changes only its type and
+     * unit. A new total, 已完成, end date of the same kind, or 每期数量 applies from the current
+     * period, or from the next if that one is met, and past periods keep their amounts. A duration
+     * counts from the vow's start. [deadline] null means no end date. [periodAmountText], blank
+     * for none, counts only for a vow with no end date that has a check-in period.
      *
-     * A new [start] redoes the whole schedule, as if the vow had been made that day: its terms
-     * become one row from the new start with the values saved here. An end date left as it was
-     * keeps its anchor, so a vow made with a duration keeps its end date. A completed or closed
-     * vow is left as it is.
+     * A new [start], [checkIn], deadline on or off, or a switch between a duration and an end date
+     * redoes the whole schedule, as if the vow had been made with these settings on its start: its
+     * terms become one row from the start with the values saved here. Picking the end date it
+     * already has, by either kind, changes nothing. A completed or closed vow is left as it is.
      */
     suspend fun edit(
         id: Long,
@@ -250,21 +252,28 @@ class VowsRepository internal constructor(
         periodAmountText: String = "",
         type: PracticeType? = null,
         start: LocalDate? = null,
+        checkIn: CheckIn?,
     ): Set<VowProblem> {
+        require(deadline == null || checkIn != null) { "a vow with an end date needs a check-in period" }
         val worked = workNow(id) ?: return emptySet()
         val newType = type ?: worked.vow.type
         val newStart = start ?: worked.vow.startDate
-        val kept = deadline.takeUnless { worked.openEnded }
-        val amountText = periodAmountText.takeIf { worked.openEnded }.orEmpty()
-        val problems = vowProblems(newType, name, totalText, carriedText, newStart, kept, amountText)
+        // Only a vow with no end date that has a check-in period can ask for an amount each period.
+        val amountText = periodAmountText.takeIf { deadline == null && checkIn != null }.orEmpty()
+        val problems = vowProblems(newType, name, totalText, carriedText, newStart, deadline, amountText)
         if (problems.isNotEmpty() || worked.isFinished()) return problems
         val total = parseTotal(totalText)!!
         val carried = parseCarried(carriedText)!!
         val latest = worked.vow.terms.last()
-        val end = kept?.let { endDateOf(newStart, it) } ?: latest.endDate
-        val restarted = newStart != worked.vow.startDate
-        val anchor = if (restarted && end == latest.endDate) latest.anchor else kept?.let(::anchorOf) ?: latest.anchor
-        val amount = if (worked.openEnded && worked.vow.checkIn != null) parsePeriodAmount(amountText) else null
+        val end = deadline?.let { endDateOf(newStart, it) }
+        val anchor = when {
+            deadline == null -> Anchor.START
+            end == latest.endDate -> latest.anchor
+            else -> anchorOf(deadline)
+        }
+        val amount = parsePeriodAmount(amountText).takeIf { deadline == null && checkIn != null }
+        val restarted = newStart != worked.vow.startDate || checkIn != worked.vow.checkIn ||
+            (deadline == null) != worked.openEnded || anchor != latest.anchor
         val changed = total != latest.total || carried != latest.carriedOver || end != latest.endDate ||
             amount != latest.periodAmount
         val terms = when {
@@ -275,7 +284,8 @@ class VowsRepository internal constructor(
         db.withTransaction {
             vowDao.setName(id, name.cleanName())
             if (newType != worked.vow.type) vowDao.setType(id, newType)
-            if (restarted) vowDao.setStartDate(id, newStart)
+            if (newStart != worked.vow.startDate) vowDao.setStartDate(id, newStart)
+            if (checkIn != worked.vow.checkIn) vowDao.setCheckIn(id, checkIn)
             terms?.let { vowDao.replaceTerms(id, it) }
             // A new end date is asked about again once it has passed.
             if (restarted && end != latest.endDate) vowDao.setExpiryPromptedFor(id, null)

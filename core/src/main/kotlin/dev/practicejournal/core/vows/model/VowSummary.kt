@@ -25,6 +25,9 @@ data class VowSummary(
     // amount from today; null otherwise, and once it's finished or its total is reached.
     val estimatedCompletion: LocalDate?,
     val anchor: Anchor,
+    // The latest end date as a duration from the start, for a vow whose periods count on from the
+    // start (made with a duration), so the edit sheet shows it as one; null otherwise.
+    val latestDuration: Deadline.Duration? = null,
 ) {
     /** Made with no end date: never expires, and completes when 累计 reaches the total. */
     val openEnded: Boolean get() = endDate == null

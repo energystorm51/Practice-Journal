@@ -207,7 +207,7 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
             enabled = editable,
             onPick = sheet::onStartChange,
         )
-        // Whether a vow has an end date is chosen when it's made, so it's fixed afterwards.
+        // Changing whether a vow has an end date redoes its whole schedule from the start.
         val deadlineLabel = stringResource(R.string.vows_field_has_deadline)
         Row(
             Modifier
@@ -215,7 +215,7 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
                 .heightIn(min = AppTheme.spacing.minTouchTarget)
                 .toggleable(
                     value = form.hasDeadline,
-                    enabled = creating && editable,
+                    enabled = editable,
                     role = Role.Switch,
                     onValueChange = sheet::onHasDeadlineChange,
                 ),
@@ -224,10 +224,10 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
             Text(
                 deadlineLabel,
                 style = AppTheme.type.body,
-                color = if (creating) AppTheme.colors.textPrimary else AppTheme.colors.textSecondary,
+                color = AppTheme.colors.textPrimary,
                 modifier = Modifier.weight(1f),
             )
-            Switch(checked = form.hasDeadline, onCheckedChange = null, enabled = creating && editable)
+            Switch(checked = form.hasDeadline, onCheckedChange = null, enabled = editable)
         }
     }
 
@@ -241,7 +241,7 @@ private fun VowFormContent(form: VowForm, sheet: VowSheetState) {
                     FilterChip(
                         selected = form.checkIn == checkIn,
                         onClick = { sheet.onCheckInChange(checkIn) },
-                        enabled = creating && editable,
+                        enabled = editable,
                         label = { Text(stringResource(checkIn.everyRes)) },
                         shape = AppTheme.shapes.pill,
                     )

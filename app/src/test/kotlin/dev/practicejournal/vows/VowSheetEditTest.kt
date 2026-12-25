@@ -2,7 +2,6 @@ package dev.practicejournal.vows
 
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -33,7 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** 修改 can change a vow's type and start; its check-in period and whether it has an end date stay as made. */
+/** 修改 can change every field: type, start, deadline and check-in period alike. */
 @RunWith(RobolectricTestRunner::class)
 class VowSheetEditTest {
 
@@ -54,7 +53,7 @@ class VowSheetEditTest {
         repositories.close()
     }
 
-    @Test fun `type and start can change, check-in and 设定期限 can't`() {
+    @Test fun `every field can change, check-in and 设定期限 included`() {
         lateinit var vow: VowSummary
         runTest(dispatcher) {
             repositories.vows.create(PracticeType.BAIHUA, "", "100", today.minusDays(5), Deadline.EndDate(today.plusDays(20)), CheckIn.DAY)
@@ -72,8 +71,8 @@ class VowSheetEditTest {
 
         compose.onNodeWithText("忏悔").assertIsEnabled()
         compose.onNodeWithContentDescription("开始（必填）").assertIsEnabled()
-        compose.onNodeWithText("每周").assertIsNotEnabled()
-        compose.onNodeWithText("设定期限").assertIsNotEnabled()
+        compose.onNodeWithText("每周").assertIsEnabled()
+        compose.onNodeWithText("设定期限").assertIsEnabled()
     }
 
     @Test fun `每年 is offered after 每月, and picks a yearly check-in`() {

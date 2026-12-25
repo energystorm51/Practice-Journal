@@ -75,12 +75,18 @@ class VowSheetState(
         )
     }
 
-    /** Changing a vow: its end date as it stands; a duration, if chosen instead, counts from its start. */
+    /**
+     * Changing a vow: its deadline as it stands, as a duration from its start if it was made with
+     * one, else as its end date.
+     */
     fun openEdit(vow: VowSummary) = open { today, opening ->
+        val duration = vow.latestDuration
         VowForm(
             mode = VowSheetMode.EDIT, vowId = vow.id, today = today, type = vow.type, name = vow.name.orEmpty(),
-            totalText = vow.latestTotal.toString(), start = vow.startDate, deadlineChoice = DeadlineChoice.END_DATE,
-            durationText = "", durationUnit = DurationUnit.MONTH, endDate = vow.latestEndDate ?: today,
+            totalText = vow.latestTotal.toString(), start = vow.startDate,
+            deadlineChoice = if (duration != null) DeadlineChoice.DURATION else DeadlineChoice.END_DATE,
+            durationText = duration?.amount?.toString().orEmpty(), durationUnit = duration?.unit ?: DurationUnit.MONTH,
+            endDate = vow.latestEndDate ?: today.plusMonths(1),
             checkIn = vow.checkIn, countFrom = vow.startDate, opening = opening,
             carriedText = vow.latestCarriedOver.takeIf { it > 0 }?.toString().orEmpty(),
             hasDeadline = !vow.openEnded,
@@ -122,10 +128,10 @@ class VowSheetState(
     fun onNameChange(name: String) = change { it.copy(name = name) }
     fun onTotalChange(text: String) = change { it.copy(totalText = text) }
 
-    /** 设定期限: only while making a vow; whether it has an end date can't change afterwards. */
+    /** 设定期限, when making or changing a vow; changing it redoes a vow's whole schedule. */
     fun onHasDeadlineChange(on: Boolean) = change {
         when {
-            it.mode != VowSheetMode.CREATE -> it
+            it.mode == VowSheetMode.EXTEND -> it
             // A deadline needs a check-in period, so it starts at 每天 if none is chosen.
             on -> it.copy(hasDeadline = true, checkIn = it.checkIn ?: CheckIn.DAY)
             else -> it.copy(hasDeadline = false)
@@ -162,7 +168,7 @@ class VowSheetState(
                 )
                 VowSheetMode.EDIT -> vows.edit(
                     saving.vowId!!, saving.name, saving.totalText, saving.carriedText, saving.deadline,
-                    saving.periodAmountText, type = saving.type, start = saving.start,
+                    saving.periodAmountText, type = saving.type, start = saving.start, checkIn = saving.checkIn,
                 )
                 VowSheetMode.EXTEND -> vows.extend(saving.vowId!!, requireNotNull(saving.deadline))
             }

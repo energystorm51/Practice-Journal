@@ -76,6 +76,8 @@ class VowFormTest {
         assertTrue(opened.copy(start = today.minusDays(1)).hasEdits)
         assertTrue(opened.copy(checkIn = CheckIn.WEEK).hasEdits)
         assertTrue(opened.copy(hasDeadline = false).hasEdits)
+        assertTrue(opened.copy(deadlineChoice = DeadlineChoice.END_DATE).hasEdits)
+        assertTrue(opened.copy(durationUnit = DurationUnit.WEEK).hasEdits)
         assertFalse("typed and then put back", opened.copy(totalText = "1").copy(totalText = "").hasEdits)
         // What's worked out from the typing isn't an edit.
         assertFalse(opened.copy(problems = emptySet(), completion = today, saving = true).hasEdits)
