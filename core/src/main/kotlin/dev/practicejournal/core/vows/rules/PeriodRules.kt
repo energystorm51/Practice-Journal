@@ -50,12 +50,13 @@ private fun fullPeriod(start: LocalDate, end: LocalDate): Period {
     return Period(start, end, days, days)
 }
 
-// Always stepped from the original date: chaining month steps would let one short month
+// Always stepped from the original date: chaining month (or year) steps would let one short month
 // (31 Jan to 28 Feb) pull every later period earlier.
 private fun step(checkIn: CheckIn, origin: LocalDate, count: Long): LocalDate = when (checkIn) {
     CheckIn.DAY -> origin.plusDays(count)
     CheckIn.WEEK -> origin.plusWeeks(count)
     CheckIn.MONTH -> origin.plusMonths(count)
+    CheckIn.YEAR -> origin.plusYears(count) // 29 February falls back to the 28th
 }
 
 /** A full period trimmed to [from]..[end], still remembering its full length. */

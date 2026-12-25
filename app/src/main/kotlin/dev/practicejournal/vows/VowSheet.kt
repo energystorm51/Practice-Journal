@@ -469,10 +469,11 @@ private val DurationUnit.labelRes: Int
         DurationUnit.YEAR -> R.string.vows_unit_year
     }
 
-/** 每天 / 每周 / 每月. */
+/** 每天 / 每周 / 每月 / 每年. */
 internal val CheckIn.everyRes: Int
     get() = when (this) {
         CheckIn.DAY -> R.string.vows_check_in_day
         CheckIn.WEEK -> R.string.vows_check_in_week
         CheckIn.MONTH -> R.string.vows_check_in_month
+        CheckIn.YEAR -> R.string.vows_check_in_year
     }

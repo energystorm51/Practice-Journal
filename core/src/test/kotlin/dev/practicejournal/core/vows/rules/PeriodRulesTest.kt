@@ -146,4 +146,32 @@ class PeriodRulesTest {
         CheckIn.entries.forEach { assertEquals(it, CheckIn.fromCode(it.code)) }
         Anchor.entries.forEach { assertEquals(it, Anchor.fromCode(it.code)) }
     }
+
+    @Test fun `years from the start that fit exactly are all full`() {
+        val result = periods(CheckIn.YEAR, Anchor.START, d("2026-12-21"), d("2029-12-20"))
+        assertEquals(listOf("2026-12-21", "2027-12-21", "2028-12-21").map(::d), result.map { it.start })
+        assertEquals(listOf("2027-12-20", "2028-12-20", "2029-12-20").map(::d), result.map { it.end })
+        assertEquals(listOf(365, 366, 365), result.map { it.fullDays })
+        assertWeights(List(3) { full }, result)
+    }
+
+    @Test fun `years counted back from the end date, the first cut short and weighed by its year's days`() {
+        val result = periods(CheckIn.YEAR, Anchor.END, d("2027-03-01"), d("2028-12-31"))
+        assertEquals(listOf("2027-03-01", "2028-01-01").map(::d), result.map { it.start })
+        assertEquals(listOf("2027-12-31", "2028-12-31").map(::d), result.map { it.end })
+        assertWeights(listOf(Fraction.of(306, 365), full), result)
+    }
+
+    @Test fun `a year from 29 February falls back to the 28th, and leap years come back to the 29th`() {
+        val result = periods(CheckIn.YEAR, Anchor.START, d("2028-02-29"), d("2032-02-28"))
+        assertEquals(listOf("2028-02-29", "2029-02-28", "2030-02-28", "2031-02-28").map(::d), result.map { it.start })
+        assertEquals(d("2032-02-28"), result.last().end)
+        assertWeights(List(4) { full }, result)
+        assertEquals(d("2032-02-29"), overduePeriod(CheckIn.YEAR, d("2032-02-28"), d("2032-03-01")).start)
+    }
+
+    @Test fun `the last year from the start is cut at the end date`() {
+        val result = periods(CheckIn.YEAR, Anchor.START, d("2027-01-01"), d("2028-03-31"))
+        assertEquals(listOf(full, Fraction.of(91, 366)), result.map { it.weight })
+    }
 }

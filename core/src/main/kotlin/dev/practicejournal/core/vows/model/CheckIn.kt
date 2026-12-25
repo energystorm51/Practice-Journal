@@ -9,6 +9,7 @@ enum class CheckIn(val code: String) {
     DAY("day"),
     WEEK("week"),
     MONTH("month"),
+    YEAR("year"),
     ;
 
     companion object {

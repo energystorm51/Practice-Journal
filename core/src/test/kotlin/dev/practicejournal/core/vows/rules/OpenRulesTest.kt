@@ -97,4 +97,21 @@ class OpenRulesTest {
 
     @Test fun `no estimate without a check-in period`() =
         assertNull(estimate("2027-01-07", vow = vow(15).copy(checkIn = null)))
+
+    @Test fun `years run on from the start, stepped from the original day`() = assertEquals(
+        listOf(
+            Period(d("2028-02-29"), d("2029-02-27"), 365, 365),
+            Period(d("2029-02-28"), d("2030-02-27"), 365, 365),
+        ),
+        openPeriodsThrough(CheckIn.YEAR, d("2028-02-29"), d("2029-03-01")),
+    )
+
+    @Test fun `years are counted from the original day in the estimate`() {
+        val yearly = vow(10).copy(
+            startDate = d("2027-01-31"), checkIn = CheckIn.YEAR,
+            terms = listOf(VowTerms(d("2027-01-31"), d("2027-01-31"), 30, null, Anchor.START, 0, 10)),
+        )
+        assertEquals(d("2030-01-30"), estimate("2027-01-31", vow = yearly))
+        assertEquals("from inside the second year", d("2030-01-30"), estimate("2028-06-01", mapOf("2027-02-01" to 10), vow = yearly))
+    }
 }

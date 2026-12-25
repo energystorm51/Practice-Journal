@@ -7,7 +7,7 @@ import java.time.temporal.ChronoUnit
 
 /*
  * A vow with no end date: its periods run forward from the start, all full, for as long as it
- * lasts. They group what's recorded (今天, 本周, 本月), and ask for an amount only when the vow
+ * lasts. They group what's recorded (今天, 本周, 本月, 本年), and ask for an amount only when the vow
  * sets a fixed one per period.
  */
 
@@ -80,6 +80,12 @@ private fun openPeriodIndex(checkIn: CheckIn, start: LocalDate, period: Period):
         while (start.plusMonths(index + 1) <= period.start) index++
         index
     }
+    CheckIn.YEAR -> {
+        // Years from 29 February fall back to the 28th, so step to it the same way.
+        var index = ChronoUnit.YEARS.between(start, period.start).coerceAtLeast(0)
+        while (start.plusYears(index + 1) <= period.start) index++
+        index
+    }
 }
 
 /** The last day of period [index], counting from 0, of a vow with no end date that starts on [start]. */
@@ -87,4 +93,5 @@ private fun openPeriodEnd(checkIn: CheckIn, start: LocalDate, index: Long): Loca
     CheckIn.DAY -> start.plusDays(index)
     CheckIn.WEEK -> start.plusWeeks(index + 1).minusDays(1)
     CheckIn.MONTH -> start.plusMonths(index + 1).minusDays(1)
+    CheckIn.YEAR -> start.plusYears(index + 1).minusDays(1)
 }

@@ -99,6 +99,12 @@ class VowCountRowTest {
         compose.onNodeWithText("累计", substring = true).assertDoesNotExist()
     }
 
+    @Test fun `a yearly row's caption shows the year`() {
+        row = weekly(today = 3).copy(checkIn = CheckIn.YEAR)
+        show()
+        compose.onNodeWithText("本年 7 / 10").assertExists()
+    }
+
     @Test fun `an expired weekly row adds 已到期`() {
         row = weekly(today = 3).copy(expired = true)
         show()

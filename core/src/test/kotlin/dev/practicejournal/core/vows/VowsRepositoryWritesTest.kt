@@ -716,6 +716,19 @@ class VowsRepositoryWritesTest {
         assertEquals(20, countOn(id, "12-10"))
     }
 
+    @Test fun `a yearly vow is stored as such, and ticking adds what the year still needs`() = runTest {
+        val id = create("12-01", Deadline.EndDate(LocalDate.parse("2028-11-30")), "60", CheckIn.YEAR)
+        assertEquals(CheckIn.YEAR, row(id).checkIn)
+        val periods = vows.detail(id).first()!!.periods
+        assertEquals(listOf(date("12-01"), LocalDate.parse("2027-12-01")), periods.map { it.start })
+        assertEquals(listOf(30, 30), periods.map { it.amount })
+        count(id, "12-03", 10)
+
+        vows.tick(date("12-10"), id)
+        assertEquals(20, countOn(id, "12-10"))
+        assertTrue(vows.day(date("12-10")).first().rows.single().met)
+    }
+
     @Test fun `marking an expired vow as asked takes it off the prompt until its end date moves`() = runTest {
         val id = create("11-01", months(1), "100", CheckIn.MONTH)
         assertEquals(listOf(id), vows.toPrompt.first().map { it.id })

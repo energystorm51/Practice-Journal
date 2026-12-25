@@ -91,10 +91,11 @@ internal fun cardPart(first: Boolean, last: Boolean): Shape {
     }
 }
 
-/** 今天 / 本周 / 本月. */
+/** 今天 / 本周 / 本月 / 本年. */
 internal val CheckIn.periodRes: Int
     get() = when (this) {
         CheckIn.DAY -> R.string.vows_period_today
         CheckIn.WEEK -> R.string.vows_period_week
         CheckIn.MONTH -> R.string.vows_period_month
+        CheckIn.YEAR -> R.string.vows_period_year
     }

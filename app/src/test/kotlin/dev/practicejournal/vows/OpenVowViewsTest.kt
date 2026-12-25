@@ -66,6 +66,11 @@ class OpenVowViewsTest {
         compose.onNodeWithText("本周 12 / 20 篇").assertExists()
     }
 
+    @Test fun `a yearly vow's card shows the year's count`() {
+        compose.setContent { AppTheme { VowCard(open.copy(checkIn = CheckIn.YEAR), onClick = {}, onExtend = {}, onClose = {}) } }
+        compose.onNodeWithText("本年 12 篇").assertExists()
+    }
+
     @Test fun `with an amount per period a period shows it, ticked when met`() {
         val period = VowPeriodView(start, start.plusDays(6), amount = 20, progress = 20, state = PeriodState.PAST)
         compose.setContent { AppTheme { VowPeriodRow(period, CheckIn.WEEK, first = true, last = true) } }

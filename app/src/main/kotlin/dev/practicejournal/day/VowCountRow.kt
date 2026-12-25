@@ -81,6 +81,7 @@ private fun VowCaption(row: VowRow) {
         null, CheckIn.DAY -> null
         CheckIn.WEEK -> R.string.vows_period_week
         CheckIn.MONTH -> R.string.vows_period_month
+        CheckIn.YEAR -> R.string.vows_period_year
     }?.let { period ->
         val amount = row.amount
         if (amount == null) {

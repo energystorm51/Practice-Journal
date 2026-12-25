@@ -26,6 +26,7 @@
     <string name="vows_period_today">今天</string>
     <string name="vows_period_week">本周</string>
     <string name="vows_period_month">本月</string>
+    <string name="vows_period_year">本年</string>
     <!-- The current period's progress: 本周 3 / 10 篇. Period, recorded, amount, unit. -->
     <string name="vows_period_progress">%1$s %2$d / %3$d %4$s</string>
     <!-- A vow with no end date asks for no amount: 本周 12 篇. Period, done, unit. -->
@@ -79,6 +80,7 @@
     <string name="vows_check_in_day">每天</string>
     <string name="vows_check_in_week">每周</string>
     <string name="vows_check_in_month">每月</string>
+    <string name="vows_check_in_year">每年</string>
     <!-- The average per check-in: 每天平均 2.74 篇. Check-in, average, unit. -->
     <string name="vows_average">%1$s平均 %2$s %3$s</string>
     <!-- Max characters. -->
@@ -171,7 +173,7 @@
     <!-- Asked once when a vow passes its end date: 白话佛法 1000 篇已到期（620 / 1000）. Name, done, total. -->
     <string name="vows_expired_title">%1$s已到期（%2$d / %3$d）</string>
 
-    <!-- A weekly or monthly vow's period on the day screen: 本周 7 / 10. Period, done, amount. -->
+    <!-- A weekly, monthly or yearly vow's period on the day screen: 本周 7 / 10. Period, done, amount. -->
     <string name="vows_row_period">%1$s %2$d / %3$d</string>
     <!-- The same for a vow with no end date, which asks for no amount: 本周 7. Period, done. -->
     <string name="vows_row_period_open">%1$s %2$d</string>

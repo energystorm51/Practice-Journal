@@ -379,7 +379,7 @@ class VowsRepository internal constructor(
             val count = work.counts[date] ?: 0
             when (work.vow.requiredCheckIn) {
                 CheckIn.DAY -> maxOf(count, amount)
-                CheckIn.WEEK, CheckIn.MONTH -> count + maxOf(0, amount - periodProgress(period, work.counts, date))
+                CheckIn.WEEK, CheckIn.MONTH, CheckIn.YEAR -> count + maxOf(0, amount - periodProgress(period, work.counts, date))
             }
         } ?: return
         save(date, mapOf(id to ticked))
