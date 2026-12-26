@@ -100,7 +100,7 @@ tasks.matching { it.name == "validateSigningRelease" }.configureEach {
         if (missing.isNotEmpty()) {
             throw GradleException(
                 "Release signing isn't set up. Add ${missing.joinToString()} to " +
-                    "~/.gradle/gradle.properties (see README, Build).",
+                    "~/.gradle/gradle.properties. To try the app, use installDebug, which needs no key.",
             )
         }
     }

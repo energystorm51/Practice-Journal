@@ -1,67 +1,51 @@
-# 功课本 · practice-journal
+# Practice Journal · 功课本
 
-功课本 is a personal Android app for tracking daily recitation and practice homework (功课). It shows the days when every goal was met, and it records the reasons for the days that weren't.
+An offline Android app that turns long-term goals into daily practice targets.
 
-- **Goals:** set daily goals by practice type, for example 念经 → 大悲咒 21 遍, 小房子 3 张, 白话佛法 1 篇.
-- **Logging:** log counts each day. Each goal has a number box and a checkbox, kept in step.
-- **Calendar:** a 🪷 lotus marks every day on which all goals were met. The calendar also shows lunar dates, with 初一, 十五 and special dates highlighted.
-- **Missed days:** the app asks why. Pick one or more reasons, plus an optional note.
-- **Reminders:** from 08:00, every 4 hours until before midnight (both adjustable), until the day's goals are done.
-- **Weekly report:** every Sunday at 22:00, with lotus days out of 7, the reasons for missed days, and your streak.
-- **Words of wisdom:** a random quote (卢台长开示) each time you open the app.
+I used to track my practice goals across different notepad pages on my phone. It was easy to miscalculate or forget to log, and I couldn't see how much I was practising each day. Practice Journal keeps it all in one place and does the maths.
 
-The app runs offline on a single phone, with no account and no network access. The UI is in Mandarin, and every string comes from translatable resource files.
+- **Daily goals:** set a target for each practice, then log a count or tick it off.
+- **Long-term goals:** set a total and a deadline, and the app works out how much to do each day, week, month or year. If you fall behind or get ahead, it spreads what's left over the time remaining. Goals can also be open-ended.
+- **Calendar and streaks:** a lotus marks every day you met all your daily goals. It gains gold rays when you're also on track with your long-term goals.
+- **Reminders:** they repeat through the day at times you choose, and stop once your daily goals are done.
+- **Private:** no account, no ads and no internet permission.
 
-The full design is in [`docs/superpowers/specs/2026-12-07-practice-journal-design.md`](docs/superpowers/specs/2026-12-07-practice-journal-design.md).
+The interface is in Mandarin Chinese, and the practice types are the ones I use. What changed in each release is in the [changelog](CHANGELOG.md).
 
-## Status
+## Install
 
-The app is built and installed in stages, each one a working APK (spec §10). Stages 0, 1 and 2 are done: the daily loop and reminders are in use (0.2.2). Next is Stage 3, export and import, which completes v1 as 0.3.0.
+### On an Android phone
 
-0. Setup · 1. Daily loop · 2. Reminders · 3. Export and import (0.3.0, completes v1: the core) · 4. Long-term goals (discovery first) · 5. Reasons · 6. Weekly report · 7. Lunar and wisdom
+You need Android 13 or later on an arm64 phone, which covers most recent ones.
 
-Goal reordering went out between Stages 1 and 2, in 0.2.0.
+**Download it:** get the APK from the [latest release](https://github.com/energystorm51/practice-journal/releases/latest) and open it on your phone. If asked, allow your browser or file app to install unknown apps.
 
-Versions follow [semantic versioning](https://semver.org/). A release can bundle fixes, improvements and new features, and goes out whenever it's worth installing. Its number follows the biggest change in it, and finishing a stage is a minor release. The major version goes up only for a breaking change. What changed in each release is in [`CHANGELOG.md`](CHANGELOG.md).
-
-## One-time Mac setup
+**Or build it yourself:** do the [Mac setup](#mac-setup) below once, turn on USB debugging on the phone and connect it to your computer. Then, from the project folder, run:
 
 ```bash
-brew install --cask temurin@17            # JDK 17
-brew install --cask android-commandlinetools
-export ANDROID_HOME="$HOME/Library/Android/sdk"   # add to ~/.zshrc
+./gradlew installDebug
+```
+
+This builds the app and installs it on the phone. The downloaded and self-built versions are signed with different keys, so uninstall one before installing the other. Uninstalling deletes the app's data.
+
+**If reminders don't arrive:** some phones, Xiaomi and Redmi especially, close apps in the background. Allow notifications, turn on autostart (自启动) and set the battery saver to no restrictions (无限制) for the app. The app's settings page (设置) has shortcuts to these.
+
+### Mac setup
+
+Install JDK 17 and the Android SDK with [Homebrew](https://brew.sh), then get the code:
+
+```bash
+brew install --cask temurin@17 android-commandlinetools
+export ANDROID_HOME="$HOME/Library/Android/sdk"   # also add this line to ~/.zshrc
 sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-37.2" "build-tools;36.0.0"
+
+git clone https://github.com/energystorm51/practice-journal.git
+cd practice-journal
 ```
 
-## Build
+### On a Mac, with the emulator
 
-```bash
-./gradlew test             # unit tests
-./gradlew lint             # Android Lint, including the translation checks
-./gradlew assembleRelease  # signed APK → app/build/outputs/apk/release/
-```
-
-Release signing needs a keystore, created once, outside the repo:
-
-```bash
-mkdir -p ~/keys && keytool -genkeypair -v -keystore ~/keys/practice-journal.jks \
-  -alias practice-journal -keyalg RSA -keysize 4096 -validity 36500
-```
-
-The build reads its settings from `~/.gradle/gradle.properties`, which is never committed. Without them, debug builds, tests and lint still work, and `assembleRelease` stops and names what's missing:
-
-```properties
-PJ_KEYSTORE=/Users/<you>/keys/practice-journal.jks
-PJ_KEYSTORE_PASSWORD=…
-PJ_KEY_ALIAS=practice-journal
-PJ_KEY_PASSWORD=…
-```
-
-Keep the keystore safe. A new version of the app installs over the old one only if it's signed with the same key. If the key is lost, the old app has to be uninstalled before the new one can be installed, and uninstalling deletes all data on the phone.
-
-## Try it on the Mac first (emulator)
-
-The Android Emulator runs Android 16 (arm64, like the Redmi) in a virtual machine on the Mac. Docker can't do this on macOS. One-time setup:
+You need a Mac with Apple silicon. After the [Mac setup](#mac-setup) above, create a virtual phone once:
 
 ```bash
 sdkmanager --sdk_root="$ANDROID_HOME" "emulator" "cmdline-tools;latest" "system-images;android-36;google_apis;arm64-v8a"
@@ -69,45 +53,43 @@ echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
   -n practice-journal -k "system-images;android-36;google_apis;arm64-v8a" -d pixel_9_pro
 ```
 
-Each time:
+Start it, wait for the home screen, then build and install the app:
 
 ```bash
-"$ANDROID_HOME/emulator/emulator" -avd practice-journal &   # opens a phone window
-./gradlew installDebug                                       # build and install the app on it
-adb shell cmd uimode night yes                               # dark mode (no to switch back)
+"$ANDROID_HOME/emulator/emulator" -avd practice-journal &
+./gradlew installDebug
 ```
 
-The app is then in the emulator's app drawer as 功课本. The debug build is only for the emulator: the phone gets the signed release APK, and a debug build signed with a different key couldn't update it anyway. For the same reason, if the emulator has a release build on it, `adb uninstall dev.practicejournal` first (this deletes the emulator's app data), then `installDebug`. HyperOS's notification and battery limits can only be tested on the Redmi.
+Open 功课本 from the app drawer.
 
-## Install on the phone
+## How it's built
 
-1. Copy the `.apk` to the phone, for example through Google Drive, email or a USB cable.
-2. Tap the file to install it. If asked, allow the app you opened it from to "install unknown apps".
+Kotlin, Jetpack Compose (Material 3), Room, DataStore and AlarmManager, with no dependency-injection framework.
 
-## One-time phone setup (Redmi / HyperOS)
-
-HyperOS closes background apps aggressively. Without these settings, reminders may never arrive.
-
-1. **Notifications:** allow them when the app asks on first run.
-2. **自启动 (autostart):** Settings → Apps → 功课本 → turn **自启动** on.
-3. **省电策略 (battery saver):** Settings → Apps → 功课本 → 省电策略 → **无限制** (no restrictions).
-4. Optionally, lock the app in the recent-apps view (long-press its card → 🔒).
-
-设置 inside the app has shortcuts to these pages.
-
-## Adding content
-
-| What | Where |
+| Module | What's in it |
 |---|---|
-| Words of wisdom | `app/src/main/res/values/content_wisdom.xml` (Mandarin) |
-| Special dates (labels) | `app/src/main/res/values/content_special_dates.xml`; the dates themselves go in `core/.../lunar/data/` |
-| UI text | `app/src/main/res/values/strings_<feature>.xml` |
-| Another language | Copy the files into `values-<lang>/` (for example `values-en/`) and translate them |
+| `app/` | Screens, ViewModels, notifications and the design system |
+| `core/` | Repositories, business rules and the database |
 
-## Data and backup
+- **Store facts, derive status.** Only goals, their history and counts are stored. Streaks, targets and progress are calculated, so correcting a past day updates everything that depends on it.
+- **Business rules are pure Kotlin.** They have no Android imports, so they're tested quickly on the JVM.
+- **Never lose data.** Every database change ships with a migration and a test for it.
 
-All data is stored only on the phone. Uninstalling the app or resetting the phone erases it. Stage 3 adds export to a JSON file (save it to Downloads or Google Drive) and import from one.
+[`CLAUDE.md`](CLAUDE.md) has the full architecture and product rules. I build the app with [Claude Code](https://claude.com/claude-code), which follows the same file.
 
-## Working on this with Claude
+## Contributing
 
-See [`CLAUDE.md`](CLAUDE.md) for the project rules Claude follows.
+Pull requests are welcome. For anything bigger than a small fix, please open an issue first so we can agree on the approach.
+
+1. Fork the repo and create a branch.
+2. Make your change, following the rules in [`CLAUDE.md`](CLAUDE.md). Changes to business rules need unit tests.
+3. Run the checks, which must both pass:
+
+   ```bash
+   ./gradlew test   # unit tests
+   ./gradlew lint   # Android Lint, including the translation checks
+   ```
+
+4. Open a pull request against `main`, saying what changed and why. Add a screenshot if it changes the interface.
+
+To try your change, install it with `./gradlew installDebug`, as in [Install](#install). I sign and publish the releases myself.
