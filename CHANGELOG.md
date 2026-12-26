@@ -2,6 +2,39 @@
 
 All notable changes to 功课本 are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the app uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-27
+
+### Added
+
+- Add the 许愿 tab ([b39483b](https://github.com/energystorm51/practice-journal/commit/b39483b28ca13a76052fcabb0af62b9331e73e89))
+- Make a vow, with an estimate before you commit ([c3fa917](https://github.com/energystorm51/practice-journal/commit/c3fa917a0573c57e4bc21e6feeb1c0b85c69432f))
+- Carry over a vow's earlier records as 已完成 ([cf8525b](https://github.com/energystorm51/practice-journal/commit/cf8525b7bfe75ed2382724a777ceca40bc2053a8))
+- Make a vow with no end date, which just records until its total ([7998d71](https://github.com/energystorm51/practice-journal/commit/7998d715aded327eb98980dc8fb76fb91d14695c))
+- Give a vow with no end date an optional amount per period ([56f2a3d](https://github.com/energystorm51/practice-journal/commit/56f2a3da9e76492cb27c5cb89c96695d1acdfef8))
+- Estimate when a vow with no end date will be complete ([2f914c0](https://github.com/energystorm51/practice-journal/commit/2f914c0e12570bf8a3e1fa1f7a64f1ab74bd43f6))
+- Let a vow with no end date go without a check-in period ([12a70bb](https://github.com/energystorm51/practice-journal/commit/12a70bb94b11f1c2dae6d932992c82d329a61a28))
+- Add 每年 as a vow check-in period ([71524f9](https://github.com/energystorm51/practice-journal/commit/71524f974a2a91a421a6ae4911c824c2ba3dde97))
+- Add 忏悔 for vows, and drop 度人 ([8de76c2](https://github.com/energystorm51/practice-journal/commit/8de76c2160127ac8816adc965d8188f64965621d))
+- Add 其他 (counted in 次) for goals and vows ([8492bf0](https://github.com/energystorm51/practice-journal/commit/8492bf0a7a311d369c8db300d2a07d86a1016dc1))
+- Mark required vow fields, and start without a deadline ([bfebabb](https://github.com/energystorm51/practice-journal/commit/bfebabbbcbbe7895ad3c65a2253f962aa00c63a3))
+- Close the vow sheet only with ⊗ or Back, asking before dropping edits ([3cc6f7d](https://github.com/energystorm51/practice-journal/commit/3cc6f7d97e12199e0166cb99456c9d40707fb23e))
+- See every period of a vow, and change or close it ([e5525c8](https://github.com/energystorm51/practice-journal/commit/e5525c8c96abe42c9905250886378a9bc7c4510d))
+- Page through a vow's periods ([2037627](https://github.com/energystorm51/practice-journal/commit/2037627d78db396272840a08499183bc71dd98fd))
+- Change a vow's type or start date ([e6bf6ff](https://github.com/energystorm51/practice-journal/commit/e6bf6ffeae96a636557ff681623612ec7d6d6ffe))
+- Let 修改 change a vow's check-in period and deadline ([ba20472](https://github.com/energystorm51/practice-journal/commit/ba20472614e599e404bb1f168bfd936b77c694dd))
+- Delete a vow and everything recorded for it ([408d7dc](https://github.com/energystorm51/practice-journal/commit/408d7dc9a423f61d8bd4e8323c798251db89e71e))
+- Ask to extend or close a vow when its date passes ([2869a5b](https://github.com/energystorm51/practice-journal/commit/2869a5b585cdff8dfc15b317c9ba0a951205775a))
+- Drag vows into your own order, and see finished ones ([5983909](https://github.com/energystorm51/practice-journal/commit/5983909a9894c8c6e390cf24a3dd69985b127ba4))
+- Group vows by type on the 许愿 page ([e2c2c60](https://github.com/energystorm51/practice-journal/commit/e2c2c60409b7fd8d533db5d79cb1f17cb40e9d3c))
+- Show vows on the day screen ([dbf5913](https://github.com/energystorm51/practice-journal/commit/dbf5913b1d626cec03b57704109144ade15548a4))
+- Show vows in their type's group on the day screen ([002985a](https://github.com/energystorm51/practice-journal/commit/002985aae7c7bd7f2a4eccedded1a4f9d71c565d))
+- Light up a day when every vow is kept too ([0c1f5fd](https://github.com/energystorm51/practice-journal/commit/0c1f5fd6722c3db5e705c24d0cead3d87750dc86))
+- Show rays on the calendar for days every vow was kept ([f750c9c](https://github.com/energystorm51/practice-journal/commit/f750c9ce412b8c03f757f6ff14aea1f0d1117f3b))
+
+### Fixed
+
+- Play the sparkle and the rays once, not again on rotation or a return to the day ([ea72c6c](https://github.com/energystorm51/practice-journal/commit/ea72c6ca5c60511c89b513c4267c67eb1bb46814))
+
 ## [0.2.2] - 2026-12-22
 
 ### Changed
