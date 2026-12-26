@@ -1,7 +1,5 @@
 # Practice Journal · 功课本
 
-An offline Android app that turns long-term goals into daily practice targets.
-
 I used to track my practice goals across different notepad pages on my phone. It was easy to miscalculate or forget to log, and I couldn't see how much I was practising each day. Practice Journal keeps it all in one place and does the maths.
 
 - **Daily goals:** set a target for each practice, then log a count or tick it off.
